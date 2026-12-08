@@ -8,6 +8,8 @@ window.HC = (function () {
     while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  /* day offset adjusted so the date lands on a weekday */
+  function wd(n) { var s = n < 0 ? -1 : 1, d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); while (d.getDay() === 0 || d.getDay() === 6) { n += s; d.setDate(d.getDate() + s); } return n; }
   function hoursAgo(h) { return new Date(Date.now() - h * 36e5).toISOString(); }
 
   var school = {
@@ -53,15 +55,15 @@ window.HC = (function () {
 
   /* SAMPLE assignments. due = days from today. */
   var missing = [
-    { id: 'm1', cls: 'alg', title: 'Solving multi-step equations worksheet', due: -4, tag: 'Worksheet', pts: 20, note: 'Problems 1–15 on page 142. Show every step so Ms. Abielmona can give partial credit.', remind: 'Tomorrow, 8:00 AM', pct: 70 },
-    { id: 'm2', cls: 'eng', title: 'Personal narrative — essay draft',  due: -2, tag: 'Essay', pts: 50, note: 'First full draft, at least three paragraphs. Bring a printed copy or share it in your class folder.', remind: 'Today, 4:00 PM', pct: 45 },
-    { id: 'm3', cls: 'sci', title: 'Forces & motion recap',                  due: -1, tag: 'Recap', pts: 15, note: 'One page recap of Newton’s three laws with an everyday example for each.', remind: null, pct: 60 }
+    { id: 'm1', cls: 'alg', title: 'Solving multi-step equations worksheet', due: wd(-4), tag: 'Worksheet', pts: 20, note: 'Problems 1–15 on page 142. Show every step so Ms. Abielmona can give partial credit.', remind: 'Tomorrow, 8:00 AM', pct: 70 },
+    { id: 'm2', cls: 'eng', title: 'Personal narrative — essay draft',  due: wd(-1), tag: 'Essay', pts: 50, note: 'First full draft, at least three paragraphs. Bring a printed copy or share it in your class folder.', remind: 'Today, 4:00 PM', pct: 45 },
+    { id: 'm3', cls: 'sci', title: 'Forces & motion recap',                  due: wd(-1), tag: 'Recap', pts: 15, note: 'One page recap of Newton’s three laws with an everyday example for each.', remind: null, pct: 60 }
   ];
   var dueSoon = [
-    { id: 'd1', cls: 'inv',  title: 'Prototype sketch + materials list', due: 1, tag: 'Project' },
-    { id: 'd2', cls: 'span', title: 'Vocabulary quiz: school & family',  due: 2, tag: 'Quiz' },
-    { id: 'd3', cls: 'ss',   title: 'Supply & demand reading notes',     due: 4, tag: 'Notes' },
-    { id: 'd4', cls: 'art',  title: 'Value scale drawing',               due: 6, tag: 'Studio' }
+    { id: 'd1', cls: 'inv',  title: 'Prototype sketch + materials list', due: wd(1), tag: 'Project' },
+    { id: 'd2', cls: 'span', title: 'Vocabulary quiz: school & family',  due: wd(2), tag: 'Quiz' },
+    { id: 'd3', cls: 'ss',   title: 'Supply & demand reading notes',     due: wd(3), tag: 'Notes' },
+    { id: 'd4', cls: 'art',  title: 'Value scale drawing',               due: wd(6), tag: 'Studio' }
   ];
 
   var announcements = [
@@ -76,15 +78,15 @@ window.HC = (function () {
   ];
 
   var events = [
+    { id: 'e9', date: isoOffset(-5), title: 'Book fair', type: 'Event' },
     { id: 'e1', date: isoOffset(1),  title: 'Spirit day', type: 'Event' },
     { id: 'e2', date: isoOffset(3),  title: 'Winter concert rehearsal', type: 'Event' },
     { id: 'e3', date: isoOffset(6),  title: 'Science fair set-up', type: 'Event' },
     { id: 'e4', date: isoOffset(9),  title: 'Half day — dismissal 12:10 PM', type: 'Half day' },
-    { id: 'e5', date: isoOffset(12), title: 'Benchmark testing: math', type: 'Testing' },
-    { id: 'e6', date: isoOffset(13), title: 'Benchmark testing: reading', type: 'Testing' },
+    { id: 'e5', date: isoOffset(12), title: 'Benchmark — Math', type: 'Testing' },
+    { id: 'e6', date: isoOffset(14), title: 'Benchmark — Reading', type: 'Testing' },
     { id: 'e7', date: isoOffset(16), title: 'Family night', type: 'Event' },
-    { id: 'e8', date: isoOffset(21), title: 'Half day — dismissal 12:10 PM', type: 'Half day' },
-    { id: 'e9', date: isoOffset(-5), title: 'Book fair', type: 'Event' }
+    { id: 'e8', date: isoOffset(21), title: 'Half day — dismissal 12:10 PM', type: 'Half day' }
   ];
 
   /* SAMPLE grades — never real. */
@@ -92,12 +94,7 @@ window.HC = (function () {
     alg: { pct: 91, letter: 'A−' }, eng: { pct: 87, letter: 'B+' }, inv: { pct: 95, letter: 'A' }, sci: { pct: 89, letter: 'B+' },
     ss: { pct: 93, letter: 'A' }, art: { pct: 98, letter: 'A+' }, span: { pct: 90, letter: 'A−' }, pe: { pct: 96, letter: 'A' }
   };
-  var trends = { alg: [84, 86, 88, 89, 90, 91], eng: [90, 88, 87, 86, 87, 87], inv: [92, 93, 94, 94, 95, 95], sci: [82, 84, 86, 88, 88, 89], ss: [91, 92, 92, 93, 93, 93], art: [96, 97, 97, 98, 98, 98], span: [86, 87, 88, 89, 90, 90], pe: [95, 95, 96, 96, 96, 96] };
-  var unitProgress = { alg: 4, eng: 3, inv: 5, sci: 3, ss: 4, art: 5, span: 2, pe: 4 };   /* of 6 units */
 
-  /* SAMPLE gamification numbers. */
-  var player = { level: 4, streak: 6, points: 1240, week: [true, true, true, true, false] };
-  var weekDone = [2, 3, 1, 4, 2, 0, 3];   /* assignments finished, last 7 days (oldest → newest) */
 
   /* SAMPLE course catalog (descriptions, credits, seats). */
   var courses = [
@@ -127,15 +124,25 @@ window.HC = (function () {
     { id: 'r5', student: 'Chloe Nguyen', grade: 7, reason: 'Course selection for next year', daysAgo: 4, courses: ['English 8', 'Geometry', 'Science 8', 'Civics & Economics', 'Art 8'], status: 'done' }
   ];
   var submissions = [
-    { id: 's1', student: 'Maya Thompson', cls: 'alg', title: 'Solving multi-step equations worksheet', late: 3 },
-    { id: 's2', student: 'Ethan Park', cls: 'alg', title: 'Solving multi-step equations worksheet', late: 1 },
-    { id: 's3', student: 'Sofia Ramirez', cls: 'alg', title: 'Solving multi-step equations worksheet', late: 0 }
+    { id: 's1', student: 'Maya Thompson',  cls: 'alg', title: 'Solving multi-step equations worksheet', due: wd(-4) },
+    { id: 's2', student: 'Ethan Park',     cls: 'alg', title: 'Graphing lines quiz corrections',          due: wd(-2) },
+    { id: 's3', student: 'Sofia Ramirez',  cls: 'alg', title: 'Slope-intercept practice, page 118',      due: wd(-1) },
+    { id: 's4', student: 'Jaylen Brooks',  cls: 'alg', title: 'Unit 4 vocabulary cards',                  due: wd(-3) }
   ];
-  var teacherSections = [{ slot: 1, students: 24 }, { slot: 2, students: 26 }, { slot: 3, students: 22 }, { slot: 4, students: 25 }];
+  var teacherSections = { 1: [24, 26, 22, 25], 2: [23, 25, 24, 22] };
   var schools = [
-    { name: 'Hungary Creek Middle School', type: 'Middle', att: 95.8, you: true }, { name: 'Maple Ridge Elementary', type: 'Elementary', att: 96.4 },
-    { name: 'Willow Run Elementary', type: 'Elementary', att: 95.1 }, { name: 'Cedar Hollow Middle', type: 'Middle', att: 94.7 },
-    { name: 'Stonebridge High', type: 'High', att: 93.9 }, { name: 'Riverbend High', type: 'High', att: 94.2 }
+    { name: 'Hungary Creek Middle School', type: 'Middle', att: 95.8, students: 842, you: true }, { name: 'Maple Ridge Elementary', type: 'Elementary', att: 96.4, students: 531 },
+    { name: 'Willow Run Elementary', type: 'Elementary', att: 95.1, students: 468 }, { name: 'Cedar Hollow Middle', type: 'Middle', att: 94.7, students: 786 },
+    { name: 'Stonebridge High', type: 'High', att: 93.9, students: 1412 }, { name: 'Riverbend High', type: 'High', att: 94.2, students: 1271 }
+  ];
+  var meetings = [
+    { time: '9:15 AM', who: 'Maya Thompson', what: 'Schedule review' }, { time: '10:30 AM', who: 'Ethan Park', what: 'Math placement' },
+    { time: '1:15 PM', who: 'Chloe Nguyen', what: 'Course selection follow-up' }
+  ];
+  var referrals = [
+    { who: 'Jaylen Brooks', what: 'Math tutoring referral', from: 'Ms. Abielmona', status: 'Open' },
+    { who: 'Sofia Ramirez', what: 'Attendance check-in', from: 'Front office', status: 'Open' },
+    { who: 'Ethan Park', what: 'Advanced math review', from: 'Ms. Abielmona', status: 'Scheduled' }
   ];
   /* SAMPLE inbox/sent for the Messages screen. */
   var inbox = [
@@ -151,6 +158,6 @@ window.HC = (function () {
   ];
 
   return { school: school, blocks: blocks, classes: classes, advisory: advisory, meta: meta, missing: missing, dueSoon: dueSoon, announcements: announcements, events: events,
-    grades: grades, trends: trends, unitProgress: unitProgress, player: player, weekDone: weekDone, courses: courses, courseGroups: courseGroups, requests: requests,
-    submissions: submissions, teacherSections: teacherSections, schools: schools, inbox: inbox, sent: sent, student: 'Joey', DAY: 864e5 };
+    grades: grades, courses: courses, courseGroups: courseGroups, requests: requests,
+    submissions: submissions, teacherSections: teacherSections, schools: schools, meetings: meetings, referrals: referrals, inbox: inbox, sent: sent, student: 'Joey', studentFull: 'Joey Natale', DAY: 864e5 };
 })();
