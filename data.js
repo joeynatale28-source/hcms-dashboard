@@ -6,6 +6,7 @@ window.HC_DATA = (function () {
   var DAY = 864e5;
   function isoOffset(n) {
     var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); /* school events fall on weekdays */
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function hoursAgo(h) { return new Date(Date.now() - h * 36e5).toISOString(); }
@@ -61,21 +62,27 @@ window.HC_DATA = (function () {
 
   /* SAMPLE announcements. Newest first is done at render time from `posted`. */
   var announcements = [
-    { id: 'a1', source: 'Teacher', author: 'Ms. Abielmona', title: 'Bring a calculator Thursday', body: 'Sample announcement: we will practice with graphing on Thursday. Please bring a calculator.', posted: hoursAgo(3), unread: true },
-    { id: 'a2', source: 'Henrico district', author: 'Henrico County Public Schools', title: 'Winter weather plan reminder', body: 'Sample district announcement: families can find the winter weather plan on the district website.', posted: hoursAgo(20), unread: true },
-    { id: 'a3', source: 'Teacher', author: 'Mr. Griffin', title: 'Prototype day supplies', body: 'Sample announcement: extra cardboard and tape will be available in Rm 1503 for prototype day.', posted: hoursAgo(30), unread: false },
-    { id: 'a4', source: 'School', author: 'Front office', title: 'Early dismissal forms due Friday', body: 'Sample school announcement: please return any signed forms to your advisory teacher.', posted: hoursAgo(52), unread: false },
-    { id: 'a5', source: 'Teacher', author: 'Ms. Dawson', title: 'Essay draft conferences', body: 'Sample announcement: sign up for a five-minute conference about your narrative draft.', posted: hoursAgo(74), unread: false },
-    { id: 'a6', source: 'Henrico district', author: 'Henrico County Public Schools', title: 'Library card sign-up', body: 'Sample district announcement: students can sign up for a library card through their advisory.', posted: hoursAgo(120), unread: false }
+    { id: 'a1', source: 'Teacher', author: 'Ms. Abielmona', title: 'Bring a calculator Thursday', body: 'We will practice graphing on Thursday. Please bring a calculator to Rm 2808.', posted: hoursAgo(3), unread: true },
+    { id: 'a2', source: 'Henrico district', author: 'Henrico County Public Schools', title: 'Winter weather plan reminder', body: 'Families can find the winter weather plan and the list of possible schedule changes on the district website.', posted: hoursAgo(20), unread: true },
+    { id: 'a3', source: 'Teacher', author: 'Mr. Griffin', title: 'Prototype day supplies', body: 'Extra cardboard, tape and string will be available in Rm 1503 for prototype day.', posted: hoursAgo(30), unread: false },
+    { id: 'a4', source: 'School', author: 'Front office', title: 'Early dismissal forms due Friday', body: 'Please return signed early dismissal forms to your advisory teacher by Friday.', posted: hoursAgo(52), unread: false },
+    { id: 'a5', source: 'Teacher', author: 'Ms. Dawson', title: 'Essay draft conferences', body: 'Sign up for a five-minute conference about your narrative draft during advisory.', posted: hoursAgo(74), unread: false },
+    { id: 'a6', source: 'Henrico district', author: 'Henrico County Public Schools', title: 'Library card sign-up', body: 'Students can sign up for a public library card through their advisory teacher.', posted: hoursAgo(120), unread: false },
+    { id: 'a7', source: 'Teacher', author: 'Ms. Easter', title: 'Vocabulary quiz study guide', body: 'The study guide for the school and family vocabulary quiz is posted. Practice with a partner.', posted: hoursAgo(26), unread: false },
+    { id: 'a8', source: 'School', author: 'Front office', title: 'Lost and found clean-out', body: 'Unclaimed jackets and water bottles will be donated at the end of the week.', posted: hoursAgo(96), unread: false }
   ];
 
   /* SAMPLE calendar. Not the real school calendar. */
   var events = [
-    { id: 'e1', date: isoOffset(3),  title: 'Winter concert rehearsal', type: 'Event' },
-    { id: 'e2', date: isoOffset(9),  title: 'Half day for students',    type: 'Half day' },
-    { id: 'e3', date: isoOffset(12), title: 'Benchmark testing: math',  type: 'Testing' },
-    { id: 'e4', date: isoOffset(13), title: 'Benchmark testing: reading', type: 'Testing' },
-    { id: 'e5', date: isoOffset(18), title: 'Family night',             type: 'Event' }
+    { id: 'e1', date: isoOffset(1),  title: 'Spirit day', type: 'Event' },
+    { id: 'e2', date: isoOffset(3),  title: 'Winter concert rehearsal', type: 'Event' },
+    { id: 'e3', date: isoOffset(6),  title: 'Science fair set-up', type: 'Event' },
+    { id: 'e4', date: isoOffset(9),  title: 'Half day for students', type: 'Half day' },
+    { id: 'e5', date: isoOffset(12), title: 'Benchmark testing: math', type: 'Testing' },
+    { id: 'e6', date: isoOffset(13), title: 'Benchmark testing: reading', type: 'Testing' },
+    { id: 'e7', date: isoOffset(16), title: 'Family night', type: 'Event' },
+    { id: 'e8', date: isoOffset(21), title: 'Half day for students', type: 'Half day' },
+    { id: 'e9', date: isoOffset(-5), title: 'Book fair', type: 'Event' }
   ];
 
   /* SAMPLE grades. Never real. */
@@ -85,30 +92,76 @@ window.HC_DATA = (function () {
     span: { pct: 90, letter: 'A−' }, pe: { pct: 96, letter: 'A' }
   };
 
-  /* SAMPLE course options for next year. */
+  /* Per-class color + icon (design system: one color per class, used everywhere). */
+  var classMeta = {
+    alg:  { color: '#2563EB', icon: 'calc' },   eng:  { color: '#059669', icon: 'book' },
+    inv:  { color: '#D97706', icon: 'bulb' },   sci:  { color: '#7C3AED', icon: 'flask' },
+    ss:   { color: '#DC2626', icon: 'globe' },  art:  { color: '#DB2777', icon: 'palette' },
+    span: { color: '#0891B2', icon: 'chat' },    pe:   { color: '#65A30D', icon: 'dumbbell' }
+  };
+  /* SAMPLE grade history (oldest → newest). Never real grades. */
+  var trends = {
+    alg: [84, 86, 88, 89, 90, 91], eng: [90, 88, 87, 86, 87, 87], inv: [92, 93, 94, 94, 95, 95],
+    sci: [82, 84, 86, 88, 88, 89], ss: [91, 92, 92, 93, 93, 93], art: [96, 97, 97, 98, 98, 98],
+    span: [86, 87, 88, 89, 90, 90], pe: [95, 95, 96, 96, 96, 96]
+  };
+
+  /* SAMPLE course catalog for next year: description, credits, seats. */
+  var courses = [
+    { id: 'c-eng', group: 'english', name: 'English 8', icon: 'book', color: '#059669', credits: '1.0', left: 38, cap: 90, desc: 'Literary analysis, argument writing and research projects built on seventh-grade skills.' },
+    { id: 'c-m8', group: 'math', name: 'Math 8', icon: 'calc', color: '#2563EB', credits: '1.0', left: 22, cap: 75, desc: 'Linear functions, geometry basics and data analysis at a steady, supported pace.' },
+    { id: 'c-geo', group: 'math', name: 'Geometry', icon: 'calc', color: '#4F46E5', credits: '1.0', left: 9, cap: 30, desc: 'Proof, transformations and measurement for students ready after Algebra I.' },
+    { id: 'c-sci', group: 'science', name: 'Science 8', icon: 'flask', color: '#7C3AED', credits: '1.0', left: 31, cap: 90, desc: 'Earth systems, energy and chemistry through labs and design challenges.' },
+    { id: 'c-civ', group: 'social', name: 'Civics & Economics', icon: 'globe', color: '#DC2626', credits: '1.0', left: 27, cap: 90, desc: 'How government works, how markets work and how citizens take part.' },
+    { id: 'c-art', group: 'electives', name: 'Art 8', icon: 'palette', color: '#DB2777', credits: '0.5', left: 6, cap: 24, desc: 'Drawing, painting and sculpture with a portfolio of finished pieces.' },
+    { id: 'c-band', group: 'electives', name: 'Band', icon: 'music', color: '#D97706', credits: '1.0', left: 14, cap: 60, desc: 'Ensemble playing, concert performances and music reading.' },
+    { id: 'c-span', group: 'electives', name: 'Spanish Part B', icon: 'chat', color: '#0891B2', credits: '1.0', left: 11, cap: 28, desc: 'Continues Part A: conversation, reading short texts and culture.' },
+    { id: 'c-cs', group: 'electives', name: 'Computer Science', icon: 'code', color: '#0F766E', credits: '0.5', left: 3, cap: 26, desc: 'Intro programming, logic and building small interactive projects.' },
+    { id: 'c-pe', group: 'electives', name: 'Health/PE 8', icon: 'dumbbell', color: '#65A30D', credits: '0.5', left: 25, cap: 60, desc: 'Fitness, team sports and everyday health habits.' },
+    { id: 'c-jour', group: 'electives', name: 'Journalism', icon: 'news', color: '#9333EA', credits: '0.5', left: 12, cap: 24, desc: 'Reporting, interviewing and producing the school news feed.' }
+  ];
   var courseGroups = [
-    { id: 'english', label: 'English', type: 'radio', options: ['English 8'] },
-    { id: 'math', label: 'Math', type: 'radio', options: ['Math 8', 'Geometry'] },
-    { id: 'science', label: 'Science', type: 'radio', options: ['Science 8'] },
-    { id: 'social', label: 'Social studies', type: 'radio', options: ['Civics & Economics'] },
-    { id: 'electives', label: 'Electives (pick 1–3)', type: 'check', options: ['Art 8', 'Band', 'Spanish Part B', 'Computer Science', 'Health/PE 8', 'Journalism'] }
+    { id: 'english', label: 'English', type: 'radio' }, { id: 'math', label: 'Math', type: 'radio' },
+    { id: 'science', label: 'Science', type: 'radio' }, { id: 'social', label: 'Social studies', type: 'radio' },
+    { id: 'electives', label: 'Electives — choose 1 to 3', type: 'check' }
   ];
 
-  /* SAMPLE people — clearly fake names. */
-  var sampleSubmissions = [
-    { id: 's1', student: 'Alex Sample',   cls: 'Algebra I', title: 'Solving multi-step equations worksheet', status: 'pending' },
-    { id: 's2', student: 'Riley Example', cls: 'Algebra I', title: 'Solving multi-step equations worksheet', status: 'pending' }
+  /* Demo teacher view: Day 1 sections with the real bell times. Student counts are sample. */
+  var teacherSections = [
+    { cls: 'alg', slot: 1, students: 24 }, { cls: 'alg', slot: 2, students: 26 },
+    { cls: 'alg', slot: 3, students: 22 }, { cls: 'alg', slot: 4, students: 25 }
   ];
-  var sampleRequests = [
-    { id: 'r1', student: 'Sam Placeholder', courses: ['English 8', 'Math 8', 'Science 8', 'Civics & Economics', 'Art 8', 'Band'], status: 'new' },
-    { id: 'r2', student: 'Taylor Demo',     courses: ['English 8', 'Geometry', 'Science 8', 'Civics & Economics', 'Spanish Part B'], status: 'new' }
+
+  var requestSeed = [
+    { id: 'r1', student: 'Maya Thompson',  grade: 7, reason: 'Course selection for next year',  daysAgo: 0, courses: ['English 8', 'Geometry', 'Science 8', 'Civics & Economics', 'Art 8', 'Band'], status: 'new' },
+    { id: 'r2', student: 'Ethan Park',     grade: 7, reason: 'Honors math placement question',  daysAgo: 1, courses: ['English 8', 'Geometry', 'Science 8', 'Civics & Economics', 'Computer Science'], status: 'review' },
+    { id: 'r3', student: 'Sofia Ramirez',  grade: 7, reason: 'Course selection for next year',  daysAgo: 2, courses: ['English 8', 'Math 8', 'Science 8', 'Civics & Economics', 'Spanish Part B', 'Journalism'], status: 'new' },
+    { id: 'r4', student: 'Jaylen Brooks',  grade: 7, reason: 'Elective change request',         daysAgo: 3, courses: ['English 8', 'Math 8', 'Science 8', 'Civics & Economics', 'Health/PE 8', 'Band'], status: 'done' },
+    { id: 'r5', student: 'Chloe Nguyen',   grade: 7, reason: 'Course selection for next year',  daysAgo: 4, courses: ['English 8', 'Geometry', 'Science 8', 'Civics & Economics', 'Art 8'], status: 'done' }
+  ];
+  var submissionSeed = [
+    { id: 's1', student: 'Maya Thompson', cls: 'Algebra I', title: 'Solving multi-step equations worksheet', status: 'pending' },
+    { id: 's2', student: 'Ethan Park',    cls: 'Algebra I', title: 'Solving multi-step equations worksheet', status: 'pending' }
+  ];
+  /* Fictional schools for the central-office demo. */
+  var schools = [
+    { name: 'Hungary Creek Middle School', type: 'Middle', att: 95.8, you: true },
+    { name: 'Maple Ridge Elementary', type: 'Elementary', att: 96.4 },
+    { name: 'Willow Run Elementary', type: 'Elementary', att: 95.1 },
+    { name: 'Cedar Hollow Middle', type: 'Middle', att: 94.7 },
+    { name: 'Stonebridge High', type: 'High', att: 93.9 },
+    { name: 'Riverbend High', type: 'High', att: 94.2 }
+  ];
+  var sentSeed = [
+    { to: 'Ms. Dawson', body: 'Could I have until Friday to finish my narrative draft? I was out Monday.', when: 'Yesterday' },
+    { to: 'Mr. Clark', body: 'Thank you for the extra help after class on the forces lab.', when: '3 days ago' }
   ];
 
   return {
+    classMeta: classMeta, trends: trends, courses: courses, teacherSections: teacherSections, requestSeed: requestSeed, submissionSeed: submissionSeed, schools: schools, sentSeed: sentSeed,
     school: school, blocks: blocks, classes: classes, advisory: advisory,
     missing: missing, dueSoon: dueSoon, announcements: announcements, events: events,
     grades: grades, courseGroups: courseGroups,
-    sampleSubmissions: sampleSubmissions, sampleRequests: sampleRequests,
     studentName: 'Joey', DAY: DAY
   };
 })();
