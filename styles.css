@@ -397,7 +397,7 @@ body { font-size: 15px; background: var(--canvas); }
 #app > .shell { flex: 1; }
 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: calc(100vh - 54px); }
 .side { position: sticky; top: 54px; height: calc(100vh - 54px); overflow-y: auto; padding: 18px 12px 0; display: flex; flex-direction: column; gap: 20px; background: var(--bg); border-right: 1px solid var(--hair); }
-.sh { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 0 12px 6px; }
+.shd { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 0 12px 6px; }
 .nv { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 12px; font-size: 14px; font-weight: 500; color: var(--muted); transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease); white-space: nowrap; }
 .nv:hover { background: var(--surface); color: var(--text); } .nv:active { transform: scale(.98); }
 .nv[aria-current="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
@@ -413,7 +413,7 @@ body { font-size: 15px; background: var(--canvas); }
   .side { position: static; height: auto; flex-direction: row; gap: 8px; overflow-x: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--hair); scrollbar-width: none; }
   .side::-webkit-scrollbar { display: none; }
   .sg { display: flex; gap: 6px; flex: none; align-items: center; } .sg + .sg { border-left: 1px solid var(--hair); padding-left: 10px; } .sg.tabsg { order: -1; } .sg.end { margin-top: 0; }
-  .sh, .me { display: none; }
+  .shd, .me { display: none; }
   .nv { width: auto; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--surface); }
   .nv .ic { display: none; } .nv .dot { margin: 0; width: 8px; height: 8px; }
   .nv[aria-current="true"] { background: var(--text); color: var(--bg); }
@@ -487,3 +487,23 @@ body { font-size: 15px; background: var(--canvas); }
 .btn .ic { width: 18px; height: 18px; flex: none; }
 .atop { background: var(--blue); } .atop h1 { font-weight: 600; font-size: 32px; }
 #app > .foot { text-align: center; } #app > .foot .container { padding: 0 20px; }
+.pg .container { padding: 0 32px; } .pg > main.container { padding: 0 32px 48px; } @media (max-width: 959px) { .pg .container, .pg > main.container { padding-left: 16px; padding-right: 16px; } .pg > main.container { padding-bottom: 36px; } }
+.chead { margin-bottom: 16px; }
+.opt .bx { border-radius: 20px; padding: 16px; }
+.opt input:checked + .bx { box-shadow: 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 6%, var(--card)); }
+@media (max-width: 960px) { .g2:has(> .stile), .grid:has(> .stile) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stile { padding: 14px; gap: 8px; } @media (max-width: 480px) { .stile .v { font-size: 24px; } .stile .k { font-size: 10.5px; letter-spacing: .06em; } }
+@media (max-width: 700px) { .herogrid { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; } .dark { padding: 20px; } }
+.rows .grow > div { min-width: 0; } .rows .grow .rt.clamp1 { flex: 1; }
+@media (max-width: 959px) { .strip-stats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 16px; } .strip-stats::-webkit-scrollbar { display: none; } .schip { flex: none; } }
+.subj .bd > * { min-width: 0; } .subj .bd .tiny, .subj .bd .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 961px) { .cols:has(.bars) > .card:first-child .bars { height: 250px !important; } }
+@media (max-width: 480px) {
+  .subj .flat { place-items: center end; padding-right: 18px; } .subj .flat .ic { width: 30px; height: 30px; } .subj .flat .per { font-size: 11px; }
+  .subj .bd .clamp1, .subj .bd .tiny, .subj .bd .small { white-space: normal; overflow: visible; }
+  .subj .bd { padding: 12px 12px 14px; }
+}
+
+@media (min-width: 700px) { .sheet { border-radius: 24px; } }
+.sheet .sh .h2 { font-size: 19px; }
+@media (min-width: 961px) { .cols:has(.bars) > .card:first-child .bars { height: 210px !important; } }
