@@ -1,4 +1,5 @@
 'use strict';
+window.addEventListener('error', ev => { const r = document.getElementById('root'); if (r && !r.children.length) r.innerHTML = '<p style="padding:32px;font:14px system-ui;color:#ABABAB">The dashboard could not start: ' + String(ev.message).replace(/</g, '&lt;') + '</p>'; });
 (() => {
   const $root = document.getElementById('root');
   const $modal = document.getElementById('modal');
@@ -177,6 +178,7 @@
     const m = $root.querySelector('.main'); if (m && keep) m.scrollTop = sc.main;
     const mi = $root.querySelector('.m-items'); if (mi && keep) mi.scrollTop = sc.items;
     const mr = $root.querySelector('.m-read'); if (mr && keep) mr.scrollTop = sc.read;
+    const vw = $root.querySelector('.view'); if (vw) setTimeout(() => vw.classList.add('still'), 350);
     S.lastView = S.view; S.fresh = false;
     if (ae) { const el = $root.querySelector(`[data-in="${ae}"]`); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { /* ignore */ } } }
   }
