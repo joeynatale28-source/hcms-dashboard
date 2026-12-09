@@ -3,7 +3,7 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fs: 1;
   --pad: 14px;
-  --r-card: 12px; --r-dialog: 16px; --r-chip: 6px;
+  --r-card: 12px; --r-dialog: 16px; --r-chip: 8px;
   --tag-teacher: #6B9AF0; --tag-henrico: #4DBDB3; --tag-school: #9A9A9A;
 }
 :root[data-theme="dark"] {
@@ -15,17 +15,19 @@
   --btn: #4C8DFF; --btn-ink: #fff; --seg-sel: #fff; --seg-ink: #111;
   --card: #1E1E1E; --scrim: rgba(0,0,0,.62);
   --good: #3DBE84; --warn: #E0A526; --bad: #F28B82;
+  --avatar: #333333;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #FFFEFA; --panel: #FFFFFF; --fill: #F6F5F1; --hover: rgba(25,24,23,.04);
-  --press: rgba(25,24,23,.08); --sel: rgba(25,24,23,.06); --line: #E1DFD8; --line2: #CFCDC5;
+  /* Daylight's own light ramp (dashboard/app.css) */
+  --bg: #F6F5F1; --panel: #FFFEFA; --fill: #ECEBE6; --hover: rgba(25,24,23,.045);
+  --press: rgba(25,24,23,.08); --sel: #E0DED8; --line: #E1DFD8; --line2: #D6D4CD;
   --text: #191817; --text2: #6C6A64; --muted: #A3A19A;
-  --accent: #4C8DFF; --accent-soft: rgba(76,141,255,.12); --accent-ink: #2F6FE0; --danger: #C5392E;
-  --side: #F0EFEB; --side-hover: rgba(25,24,23,.045); --side-sel: rgba(25,24,23,.075);
-  --btn: #191817; --btn-ink: #fff; --seg-sel: #fff; --seg-ink: #191817;
-  --card: #FFFFFF; --scrim: rgba(25,24,23,.4);
-  --good: #1E9E5A; --warn: #D97706; --bad: #DC2626;
+  --accent: #1A73E8; --accent-soft: rgba(26,115,232,.1); --accent-ink: #1A73E8; --danger: #B3261E;
+  --side: #F0EFEB; --side-hover: #E8E6E0; --side-sel: #DEDCD5;
+  --btn: #191817; --btn-ink: #fff; --seg-sel: #FFFEFA; --seg-ink: #191817;
+  --card: #FFFEFA; --scrim: rgba(30,27,22,.34);
+  --good: #1E9E5A; --warn: #D97706; --bad: #B3261E;
   color-scheme: light;
 }
 :root[data-density="compact"] { --pad: 9px; }
@@ -69,7 +71,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .person .who { flex: 1; min-width: 0; line-height: 1.3; }
 .person .who b { display: block; font-weight: 600; font-size: .8125rem; }
 .person .who span { font-size: .75rem; color: var(--text2); }
-.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: .75rem; font-weight: 600; color: var(--text2); flex: none; border: 1px solid var(--line); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--avatar, var(--fill)); display: grid; place-items: center; font-size: .75rem; font-weight: 600; color: var(--text2); flex: none; border: 1px solid var(--line); }
 .avatar.sm { width: 32px; height: 32px; }
 .ibtn { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--text2); transition: background 150ms var(--ease), color 150ms var(--ease), transform 150ms var(--ease); flex: none; }
 .ibtn:hover { background: var(--hover); color: var(--text); }
@@ -125,7 +127,7 @@ h2 { font-size: .9375rem; font-weight: 600; }
 .seg { display: inline-flex; background: var(--fill); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { height: 30px; padding: 0 14px; border-radius: 999px; color: var(--text2); font-size: .8125rem; font-weight: 500; transition: background 150ms var(--ease), color 150ms var(--ease); }
 .seg button.on { background: var(--seg-sel); color: var(--seg-ink); font-weight: 600; }
-.tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: .75rem; font-weight: 500; color: var(--text2); background: color-mix(in srgb, var(--c, #888) 15%, transparent); white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: .75rem; font-weight: 500; color: color-mix(in srgb, var(--c, #888) 55%, var(--text)); background: color-mix(in srgb, var(--c, #888) 15%, transparent); white-space: nowrap; }
 .tag .dot { width: 6px; height: 6px; background: var(--c); }
 .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: .75rem; font-weight: 500; background: var(--fill); color: var(--text2); white-space: nowrap; }
 .pill.blue { background: var(--accent-soft); color: var(--accent-ink); }
