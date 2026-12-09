@@ -11,7 +11,7 @@
 <script>
   // Apply saved theme before first paint.
   try {
-    var p = JSON.parse(localStorage.getItem('hcms.v1') || '{}');
+    var p = JSON.parse(localStorage.getItem('hcms.dash.v2') || '{}');
     var t = p.theme || 'dark';
     if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);

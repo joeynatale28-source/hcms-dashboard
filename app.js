@@ -38,7 +38,7 @@
   const logo = () => `<span class="logo">${PAW}</span>`;
 
   /* ---------- persisted state ---------- */
-  const KEY = 'hcms.v1';
+  const KEY = 'hcms.dash.v2';
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { stored = {}; }
   const P = Object.assign({
@@ -46,6 +46,13 @@
     status: {}, accepted: {}, msg: {}, added: [], forms: {}, ann: [], events: null, fu: {}, signup: null,
     notif: { messages: true, missing: true, announcements: true, digest: false }, priv: { receipts: true, usage: false }
   }, stored);
+  if (!D.ROLES[P.role]) P.role = null;
+  if (!['dark', 'light', 'system'].includes(P.theme)) P.theme = 'dark';
+  if (!['comfortable', 'compact'].includes(P.density)) P.density = 'comfortable';
+  if (!['small', 'medium', 'large'].includes(P.font)) P.font = 'medium';
+  ['status', 'accepted', 'msg', 'forms', 'fu'].forEach(k => { if (!P[k] || typeof P[k] !== 'object') P[k] = {}; });
+  ['added', 'ann'].forEach(k => { if (!Array.isArray(P[k])) P[k] = []; });
+  if (P.events && !Array.isArray(P.events)) P.events = null;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
 
   const S = { view: null, fresh: true, ui: { selRole: 'student', gradeOpen: {}, drafts: {}, msgFilter: 'all', msgQ: '', msgSel: null, reading: false, calQ: '', calSearch: false, cal: null, signup: null } };
@@ -594,5 +601,9 @@
   setInterval(() => { if (P.role && S.view === 'today' && $modal.hidden && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
   applyPrefs();
-  render();
+  try { render(); } catch (err) {
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    P.role = null; P.events = null; P.added = []; P.ann = []; P.msg = {}; P.status = {};
+    render();
+  }
 })();
