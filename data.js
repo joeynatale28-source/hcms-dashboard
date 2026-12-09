@@ -1,182 +1,215 @@
-/* Hungary Creek Middle School: demo content. Dates are offsets from today so the demo always looks current. */
-window.HC = {
-  school: {
-    name: 'Hungary Creek Middle School', short: 'Hungary Creek', address: '4909 Francistown Road, Glen Allen, VA 23060',
-    mascot: 'Cougars', motto: 'All Paws Together — Leaping to New Heights.', hours: '8:35 AM–3:15 PM', halfDay: '12:10 PM',
-    principal: 'Dr. Elizabeth P. Terrier'
-  },
+'use strict';
+/* Hungary Creek Middle School — sample data. UI only, no backend. */
+const D = (() => {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const isWk = d => d.getDay() !== 0 && d.getDay() !== 6;
+  const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+  const addSchoolDays = (d, n) => {
+    const r = new Date(d), step = n < 0 ? -1 : 1; let k = Math.abs(n);
+    while (k > 0) { r.setDate(r.getDate() + step); if (isWk(r)) k--; }
+    return r;
+  };
+  // Day 1 / Day 2 alternate on school days. Anchor: Monday 2026-12-07 is Day 1.
+  const anchor = new Date(2026, 11, 7);
+  function schoolDay(d) {
+    if (!isWk(d)) return null;
+    const step = d >= anchor ? 1 : -1; let n = 0; const c = new Date(anchor);
+    while (iso(c) !== iso(d)) { c.setDate(c.getDate() + step); if (isWk(c)) n += step; }
+    return Math.abs(n) % 2 === 0 ? 1 : 2;
+  }
+  const ago = min => new Date(Date.now() - min * 60000);
+  const at = (daysAgo, h, m) => { const d = addDays(today, -daysAgo); d.setHours(h, m, 0, 0); return d; };
 
-  /* Bell schedule, in minutes after midnight. Day 1 = periods 1–4, Day 2 = periods 5–8. */
-  bell: {
-    arrival: [485, 515],              /* 8:05–8:35 AM */
-    advisory: [515, 545],             /* 8:35–9:05 AM */
-    slots: [[549, 624], [628, 703], [707, 832], [836, 915]],   /* 9:09–10:24, 10:28–11:43, 11:47–1:52, 1:56–3:15 */
-    notes: { 3: 'Includes a 25-minute lunch and a 15-minute Cougar Pause' }
-  },
+  const SCHOOL = {
+    name: 'Hungary Creek Middle School', short: 'Hungary Creek',
+    address: '4909 Francistown Road, Glen Allen, VA 23060', mascot: 'Cougars',
+    motto: 'All Paws Together — Leaping to New Heights.',
+    hours: '8:35 AM–3:15 PM', halfDay: '12:10 PM', principal: 'Dr. Elizabeth P. Terrier'
+  };
 
-  people: {
-    Student: { name: 'Joey Natale', line: 'Grade 7' },
-    Teacher: { name: 'Abir Abielmona', line: 'Algebra I' },
-    Counselor: { name: 'Rebecca Carter', line: 'School counselor' },
-    Admin: { name: 'Dr. Elizabeth P. Terrier', line: 'Principal' },
-    'Central Office': { name: 'Daniel Whitfield', line: 'District office', title: 'Director of Secondary Schools' },
-    Parent: { name: 'Tina Natale', line: 'Parent of Joey Natale' }
-  },
+  const CLASSES = [
+    { id: 'alg', name: 'Algebra I', teacher: 'Abir Abielmona', room: 'Rm 2808', color: '#2563EB', slot: 1, icon: 'calc', pct: 94 },
+    { id: 'eng', name: 'English 7', teacher: 'Brittany Dawson', room: 'Rm 2709', color: '#059669', slot: 2, icon: 'book', pct: 88 },
+    { id: 'inv', name: 'Inventions & Innovations', teacher: 'Lewis Griffin', room: 'Rm 1503', color: '#D97706', slot: 3, icon: 'bulb', pct: 97 },
+    { id: 'sci', name: 'ADV Physical Science', teacher: 'Jack Clark', room: 'Rm 2702', color: '#7C3AED', slot: 4, icon: 'flask', pct: 91 },
+    { id: 'soc', name: 'SS7/Economics ACC', teacher: 'Karen Haluska', room: 'Rm 2703', color: '#DC2626', slot: 5, icon: 'globe', pct: 85 },
+    { id: 'art', name: 'Art 7', teacher: 'Steven Cogbill', room: 'Rm 1510', color: '#DB2777', slot: 6, icon: 'brush', pct: 98 },
+    { id: 'spa', name: 'Foundations of Spanish Part A', teacher: 'Chelsea Easter', room: 'Rm 1507', color: '#0891B2', slot: 7, icon: 'chat', pct: 79 },
+    { id: 'pe', name: 'Health/PE 7', teacher: 'Carolyn Ludwigson', room: 'Gym', color: '#65A30D', slot: 8, icon: 'heart', pct: 96 }
+  ];
+  const ADVISORY = { id: 'adv', name: 'Advisory', teacher: 'Kyle Flanders', room: 'Rm 2706', color: '#8C8C8C', icon: 'users' };
+  const cls = id => CLASSES.find(c => c.id === id) || (id === 'adv' ? ADVISORY : null);
 
-  /* Eight classes. day + slot give the period (day 1 = periods 1–4, day 2 = periods 5–8). */
-  classes: [
-    { k: 'alg', name: 'Algebra I',                     teacher: 'Abir Abielmona',    room: 'Rm 2808', day: 1, slot: 1, color: '#2563EB', icon: 'calc',     pct: 91 },
-    { k: 'eng', name: 'English 7',                     teacher: 'Brittany Dawson',   room: 'Rm 2709', day: 1, slot: 2, color: '#059669', icon: 'book',     pct: 87 },
-    { k: 'inv', name: 'Inventions & Innovations',      teacher: 'Lewis Griffin',     room: 'Rm 1503', day: 1, slot: 3, color: '#D97706', icon: 'bulb',     pct: 95 },
-    { k: 'sci', name: 'ADV Physical Science',          teacher: 'Jack Clark',        room: 'Rm 2702', day: 1, slot: 4, color: '#7C3AED', icon: 'flask',    pct: 89 },
-    { k: 'soc', name: 'SS7/Economics ACC',             teacher: 'Karen Haluska',     room: 'Rm 2703', day: 2, slot: 1, color: '#DC2626', icon: 'globe',    pct: 93 },
-    { k: 'art', name: 'Art 7',                         teacher: 'Steven Cogbill',    room: 'Rm 1510', day: 2, slot: 2, color: '#DB2777', icon: 'palette',  pct: 98 },
-    { k: 'spa', name: 'Foundations of Spanish Part A', teacher: 'Chelsea Easter',    room: 'Rm 1507', day: 2, slot: 3, color: '#0891B2', icon: 'chat',     pct: 90 },
-    { k: 'pe',  name: 'Health/PE 7',                   teacher: 'Carolyn Ludwigson', room: 'Gym',     day: 2, slot: 4, color: '#65A30D', icon: 'dumbbell', pct: 96 }
-  ],
-  advisory: { name: 'Advisory', teacher: 'Kyle Flanders', room: 'Rm 2706' },
+  // Bell schedule (minutes after midnight). Slot 1 = periods 1/5, etc.
+  const BELL = [
+    { key: 'arr', label: 'Arrival / Drop Off', s: 485, e: 515 },
+    { key: 'adv', label: 'Advisory', s: 515, e: 545 },
+    { key: 's1', slot: 1, label: 'Periods 1/5', s: 549, e: 624 },
+    { key: 's2', slot: 2, label: 'Periods 2/6', s: 628, e: 703 },
+    { key: 's3', slot: 3, label: 'Periods 3/7', s: 707, e: 832, note: 'Includes 25-minute lunch and 15-minute Cougar Pause' },
+    { key: 's4', slot: 4, label: 'Periods 4/8', s: 836, e: 915 }
+  ];
+  const SCHOOL_START = 485, SCHOOL_END = 915;
 
-  /* Work that was due and is not turned in. off = days from today (negative = overdue). */
-  missing: [
-    { id: 'm1', cls: 'alg', title: 'Solving multi-step equations worksheet', off: -4 },
-    { id: 'm2', cls: 'eng', title: 'Personal narrative — essay draft', off: -1 },
-    { id: 'm3', cls: 'sci', title: 'Forces & motion recap', off: -1 }
-  ],
-  dueSoon: [
-    { id: 'd1', cls: 'inv', title: 'Prototype sketch + materials list', off: 1 },
-    { id: 'd2', cls: 'spa', title: 'Vocabulary quiz: school & family', off: 2 },
-    { id: 'd3', cls: 'soc', title: 'Supply & demand reading notes', off: 3 },
-    { id: 'd4', cls: 'alg', title: 'Graphing lines practice set', off: 6 },
-    { id: 'd5', cls: 'eng', title: 'Reading log, chapters 4–5', off: 6 },
-    { id: 'd6', cls: 'art', title: 'Value scale drawing', off: 7 },
-    { id: 'd7', cls: 'sci', title: 'Forces lab write-up', off: 7 }
-  ],
-  /* Recent graded work per class: [title, days ago, score] */
-  graded: {
-    alg: [['Quiz 4 — Linear equations', 6, '18 / 20'], ['Practice set, page 118', 9, '10 / 10'], ['Unit 3 test', 14, '44 / 50']],
-    eng: [['Vocabulary quiz', 5, '17 / 20'], ['Reading response, chapter 3', 8, '9 / 10'], ['Narrative outline', 12, '8 / 10']],
-    inv: [['Design brief', 6, '19 / 20'], ['Materials test report', 11, '48 / 50']],
-    sci: [['Motion graphs quiz', 7, '17 / 20'], ['Lab: friction and surfaces', 12, '23 / 25']],
-    soc: [['Market simulation reflection', 6, '19 / 20'], ['Scarcity and choice quiz', 10, '27 / 30']],
-    art: [['Contour drawing', 7, '25 / 25'], ['Sketchbook check', 13, '24 / 25']],
-    spa: [['Greetings dialogue', 5, '18 / 20'], ['Numbers 1–100 quiz', 11, '27 / 30']],
-    pe:  [['Fitness log, week 3', 6, '10 / 10'], ['Skills check: passing', 13, '19 / 20']]
-  },
+  // Assignments. due = school-day offset from today.
+  const A = (id, c, title, due, status, score) => ({ id, cls: c, title, due: iso(addSchoolDays(today, due)), status, score });
+  const ASSIGNMENTS = [
+    A('a1', 'alg', 'Unit 3 Quiz — Linear Equations', -14, 'graded', 96),
+    A('a2', 'alg', 'Homework 4.2', -9, 'graded', 100),
+    A('a3', 'alg', 'Chapter 3 Test', -7, 'graded', 91),
+    A('a4', 'alg', 'Unit 4 Practice Set', -5, 'missing'),
+    A('a5', 'alg', 'Unit 4 Test', 5, 'todo'),
+    A('e1', 'eng', 'Narrative Draft', -16, 'graded', 90),
+    A('e2', 'eng', 'Vocabulary Set 8', -10, 'graded', 86),
+    A('e3', 'eng', 'Reading Response 5', -6, 'graded', 88),
+    A('e4', 'eng', 'Argument Essay Outline', 2, 'todo'),
+    A('i1', 'inv', 'Prototype Sketch', -15, 'graded', 100),
+    A('i2', 'inv', 'Design Journal 3', -9, 'graded', 95),
+    A('i3', 'inv', 'Materials Plan', -4, 'graded', 96),
+    A('i4', 'inv', 'Prototype Demo', 6, 'todo'),
+    A('p1', 'sci', 'Motion Lab Report', -13, 'graded', 93),
+    A('p2', 'sci', 'Forces Quiz', -8, 'graded', 88),
+    A('p3', 'sci', 'Energy Homework', -3, 'graded', 92),
+    A('p4', 'sci', 'Science Benchmark', 8, 'todo'),
+    A('s1', 'soc', 'Market Map', -14, 'graded', 90),
+    A('s2', 'soc', 'Unit 2 Quiz', -9, 'graded', 84),
+    A('s3', 'soc', 'Needs vs. Wants Sort', -6, 'graded', 82),
+    A('s4', 'soc', 'Supply and Demand Worksheet', -3, 'missing'),
+    A('s5', 'soc', 'Economics Vocabulary Quiz', 3, 'todo'),
+    A('r1', 'art', 'Color Wheel', -15, 'graded', 100),
+    A('r2', 'art', 'Texture Study', -9, 'graded', 97),
+    A('r3', 'art', 'Sketchbook Check 2', -4, 'graded', 96),
+    A('r4', 'art', 'Linoleum Print Draft', 4, 'todo'),
+    A('n1', 'spa', 'Vocabulary Quiz 3', -12, 'graded', 74),
+    A('n2', 'spa', 'Los Colores Project', -8, 'graded', 85),
+    A('n3', 'spa', 'Listening Check 2', -5, 'graded', 78),
+    A('n4', 'spa', 'Vocabulary Quiz Makeup', -2, 'missing'),
+    A('n5', 'spa', 'Oral Check-in', 7, 'todo'),
+    A('h1', 'pe', 'Fitness Log', -13, 'graded', 98),
+    A('h2', 'pe', 'Health Unit Quiz', -7, 'graded', 94),
+    A('h3', 'pe', 'Skills Check', -3, 'graded', 96)
+  ];
 
-  /* Newest first is decided by h (hours ago). */
-  announcements: [
-    { id: 'a1', source: 'Teacher',          author: 'Abir Abielmona',                 title: 'Bring a calculator Thursday',        body: 'We will practice graphing on Thursday. Please bring a calculator to Rm 2808.', h: 3 },
-    { id: 'a2', source: 'Henrico district', author: 'Henrico County Public Schools',  title: 'Winter weather plan reminder',       body: 'Families can find the winter weather plan and the list of possible schedule changes on the district website.', h: 20 },
-    { id: 'a3', source: 'Teacher',          author: 'Chelsea Easter',                 title: 'Vocabulary quiz study guide',        body: 'The study guide for the school and family vocabulary quiz is posted. Practice with a partner.', h: 26 },
-    { id: 'a4', source: 'Teacher',          author: 'Lewis Griffin',                  title: 'Prototype day supplies',             body: 'Extra cardboard, tape and string will be available in Rm 1503 for prototype day.', h: 30 },
-    { id: 'a5', source: 'School',           author: 'Front office',                   title: 'Early dismissal forms due Friday',   body: 'Please return signed early dismissal forms to your advisory teacher by Friday. Half-day dismissal is 12:10 PM.', h: 48 },
-    { id: 'a6', source: 'Teacher',          author: 'Karen Haluska',                  title: 'Economics reading notes',            body: 'Bring your supply and demand reading notes on Friday. We will use them in class discussion.', h: 52 },
-    { id: 'a7', source: 'Henrico district', author: 'Henrico County Public Schools',  title: 'Transportation updates',             body: 'Updated bus route information for the winter session is posted on the district transportation page.', h: 72 },
-    { id: 'a8', source: 'School',           author: 'Front office',                   title: 'Lost and found clean-out',           body: 'Unclaimed jackets and water bottles will be donated at the end of the week.', h: 96 }
-  ],
+  // Grading queue for Abir Abielmona (Algebra I). Joey's own submission joins it from the student view.
+  const Q = (id, student, title, due) => ({ id, student, title, due: iso(addSchoolDays(today, due)), cls: 'alg' });
+  const QUEUE = [
+    Q('q1', 'Maya Thompson', 'Unit 3 Quiz Corrections', -6),
+    Q('q2', 'Owen Patel', 'Homework 4.3', -4),
+    Q('q3', 'Priya Raman', 'Linear Graphs Worksheet', -3),
+    Q('q4', 'Lucas Ferreira', 'Chapter 3 Test Retake Form', -2),
+    Q('q5', 'Hannah Cole', 'Homework 4.1', -8)
+  ];
 
-  /* School calendar. Absolute dates: [year, month (1–12), day]. Nothing is scheduled during winter break. */
-  events: [
-    { id: 'e1', title: 'Book fair',                         date: [2026, 12, 3],  type: 'event' },
-    { id: 'e2', title: 'Spirit day',                        date: [2026, 12, 9],  type: 'event' },
-    { id: 'e3', title: 'Winter concert rehearsal',          date: [2026, 12, 11], type: 'event' },
-    { id: 'e4', title: 'Science fair set-up',               date: [2026, 12, 14], type: 'event' },
-    { id: 'e5', title: 'Benchmark — Math',                  date: [2026, 12, 15], type: 'testing' },
-    { id: 'e6', title: 'Benchmark — Reading',               date: [2026, 12, 16], type: 'testing' },
-    { id: 'e7', title: 'Family night',                      date: [2026, 12, 17], type: 'event' },
-    { id: 'e8', title: 'Half day — dismissal 12:10 PM',     date: [2026, 12, 18], type: 'half' },
-    { id: 'e9', title: 'Winter break — no school',          date: [2026, 12, 21], type: 'break' },
-    { id: 'e10', title: 'Classes resume',                   date: [2027, 1, 4],   type: 'event' },
-    { id: 'e11', title: 'Half day — dismissal 12:10 PM',    date: [2027, 1, 20],  type: 'half' }
-  ],
-  eventTypes: { event: ['Event', '#00408F'], half: ['Half day', '#D97706'], testing: ['Testing', '#7C3AED'], break: ['No school', '#8A8A8A'] },
+  const TEACHER_DAY = {
+    1: [{ slot: 1, name: 'Algebra I', room: 'Rm 2808', n: 28 }, { slot: 2, name: 'Algebra I', room: 'Rm 2808', n: 26 },
+        { slot: 3, name: 'Algebra I', room: 'Rm 2808', n: 27 }, { slot: 4, name: 'Planning', room: 'Rm 2808', n: null }],
+    2: [{ slot: 1, name: 'Algebra I', room: 'Rm 2808', n: 25 }, { slot: 2, name: 'Algebra I', room: 'Rm 2808', n: 29 },
+        { slot: 3, name: 'Planning', room: 'Rm 2808', n: null }, { slot: 4, name: 'Algebra I', room: 'Rm 2808', n: 27 }]
+  };
 
-  /* Student inbox and sent. h = hours ago. */
-  inbox: [
-    { id: 'i1', from: 'Brittany Dawson', cls: 'eng', subject: 'Personal narrative draft', unread: true,  h: 2,
-      preview: 'I have not received your draft yet. Send it when you can.',
-      body: ['Hi Joey,', 'I have not received your personal narrative draft yet. Send it when you can and we will look at the ending together before the final version is due.', 'Brittany'] },
-    { id: 'i2', from: 'Lewis Griffin', cls: 'inv', subject: 'Prototype day', unread: true, h: 6,
-      preview: 'Bring your sketch and materials list on Wednesday.',
-      body: ['Hi Joey,', 'Prototype day is Wednesday. Bring your sketch and your materials list. Extra cardboard, tape and string will be in Rm 1503.', 'Lewis'] },
-    { id: 'i3', from: 'Abir Abielmona', cls: 'alg', subject: 'Worksheet question', unread: false, h: 30,
-      preview: 'Try isolating the variable on the left first.',
-      body: ['Hi Joey,', 'Good question about problem 9. Try isolating the variable on the left first, then check your answer by substituting it back in.', 'Abir'] },
-    { id: 'i4', from: 'Kyle Flanders', cls: null, subject: 'Advisory check-in', unread: false, h: 54,
-      preview: 'Stop by Rm 2706 this week to plan your course sign-up.',
-      body: ['Hi Joey,', 'Stop by Rm 2706 this week and we can plan your course sign-up together. Bring any questions about next year.', 'Kyle'] },
-    { id: 'i5', from: 'Steven Cogbill', cls: 'art', subject: 'Sketchbook check', unread: false, h: 78,
-      preview: 'Your sketchbook is complete. Nice work on the contour drawings.',
-      body: ['Hi Joey,', 'Your sketchbook is complete for this unit. Nice work on the contour drawings. Keep going with the shading practice.', 'Steven'] }
-  ],
-  sent: [
-    { id: 's1', to: 'Abir Abielmona', cls: 'alg', subject: 'Question about problem 9', h: 32,
-      preview: 'I am stuck on problem 9 of the worksheet. Can you help?',
-      body: ['Hi,', 'I am stuck on problem 9 of the worksheet. Can you help?', 'Joey'] },
-    { id: 's2', to: 'Brittany Dawson', cls: 'eng', subject: 'Essay draft extension', h: 50,
-      preview: 'Could I have until tomorrow to finish my essay draft?',
-      body: ['Hi,', 'Could I have until tomorrow to finish my essay draft?', 'Joey'] }
-  ],
+  const ANNOUNCEMENTS = [
+    { id: 'n1', tag: 'Teacher', author: 'Abir Abielmona', title: 'Unit 4 test is next Wednesday',
+      body: 'The Unit 4 test covers systems of equations. A study guide is in the class folder, and I will hold a review session during advisory on Tuesday.', aud: 'students', at: ago(190) },
+    { id: 'n2', tag: 'Henrico', author: 'Central Office', title: 'Winter weather and school closings',
+      body: 'Families will receive a call, text and email alert before 6 AM if schools close or open late. Please keep your contact information up to date.', aud: 'everyone', at: at(1, 16, 5) },
+    { id: 'n3', tag: 'Teacher', author: 'Brittany Dawson', title: 'Argument essay outline',
+      body: 'Outlines are due Friday. A template is posted in the English 7 folder, and you may bring a draft to class for feedback.', aud: 'students', at: at(2, 14, 20) },
+    { id: 'n4', tag: 'School', author: 'Dr. Elizabeth P. Terrier', title: 'Half-day dismissal reminder',
+      body: 'On half days, dismissal is at 12:10 PM. Buses run their regular half-day routes, and after-school activities are cancelled.', aud: 'everyone', at: at(3, 9, 40) },
+    { id: 'n5', tag: 'Teacher', author: 'Karen Haluska', title: 'Economics vocabulary quiz',
+      body: 'The vocabulary quiz covers the terms from Unit 3. Flashcards are linked in the class folder.', aud: 'students', at: at(4, 13, 10) }
+  ];
 
-  /* Teacher persona: Algebra I sections. Student counts per period. */
-  teacherSections: { 1: [24, 26, 22, 25], 2: [23, 25, 24, 22] },
-  queue: [
-    { id: 'q1', who: 'Maya Thompson', title: 'Order of operations practice, page 96', off: -4 },
-    { id: 'q2', who: 'Ethan Park',    title: 'Graphing lines quiz corrections',       off: -4 },
-    { id: 'q3', who: 'Sofia Ramirez', title: 'Slope-intercept practice, page 118',    off: -1 },
-    { id: 'q4', who: 'Jaylen Brooks', title: 'Unit 4 vocabulary cards',               off: -4 }
-  ],
+  const MESSAGES = [
+    { id: 'm1', from: 'Abir Abielmona', tag: 'Teacher', cls: 'alg', subject: 'Unit 4 Practice Set', unread: true, flagged: true,
+      thread: [{ who: 'them', at: ago(55), text: 'Joey, I do not have your Unit 4 practice set yet.\n\nPlease turn it in when you can, and let me know if you need help with any of the problems. I am in room 2808 before school and during advisory on Tuesday.' }] },
+    { id: 'm2', from: 'Henrico Schools', tag: 'Henrico', cls: null, subject: 'Winter weather and school closings', unread: true, flagged: false,
+      thread: [{ who: 'them', at: at(1, 16, 5), text: 'Families will receive an alert before 6 AM if schools close or open late.\n\nPlease make sure your contact information is current in the family portal.' }] },
+    { id: 'm3', from: 'Chelsea Easter', tag: 'Teacher', cls: 'spa', subject: 'Vocabulary quiz makeup', unread: true, flagged: false,
+      thread: [{ who: 'them', at: at(1, 11, 30), text: 'You can retake the vocabulary quiz during advisory this week.\n\nStop by room 1507 and I will have a copy ready for you.' }] },
+    { id: 'm4', from: 'Brittany Dawson', tag: 'Teacher', cls: 'eng', subject: 'Argument essay outline', unread: false, flagged: false,
+      thread: [{ who: 'them', at: at(2, 14, 20), text: 'Your outline is due Friday, and I added a template to the folder.\n\nBring a draft to class if you would like feedback first.' }] },
+    { id: 'm5', from: 'Kyle Flanders', tag: 'Teacher', cls: 'adv', subject: 'Advisory check-in', unread: false, flagged: false,
+      thread: [{ who: 'them', at: at(4, 8, 50), text: 'Thanks for coming to advisory prepared this week.\n\nLet me know if there is anything you would like to talk about before winter break.' }] },
+    { id: 'm6', from: 'Karen Haluska', tag: 'Teacher', cls: 'soc', subject: 'Supply and demand worksheet', unread: false, flagged: false,
+      thread: [{ who: 'them', at: at(6, 15, 0), text: 'The supply and demand worksheet is still open in the gradebook.\n\nYou may turn it in at the start of class any day this week.' }] }
+  ];
 
-  /* Counselor persona. */
-  followups: [
-    { id: 'f1', who: 'Maya Thompson', grade: 7, reason: 'Attendance check-in after four absences', off: 1, status: 'Open' },
-    { id: 'f2', who: 'Ethan Park',    grade: 8, reason: 'Grades check-in after the progress report', off: 2, status: 'Open' },
-    { id: 'f3', who: 'Sofia Ramirez', grade: 7, reason: 'Schedule change request', off: 0, status: 'In progress' },
-    { id: 'f4', who: 'Lucas Bennett', grade: 8, reason: 'Course sign-up conference', off: 3, status: 'Open' },
-    { id: 'f5', who: 'Priya Nair',    grade: 7, reason: 'Check-in after returning from absence', off: 4, status: 'Open' },
-    { id: 'f6', who: 'Jaylen Brooks', grade: 8, reason: 'Math tutoring plan', off: 6, status: 'In progress' }
-  ],
-  meetings: [
-    { id: 'mt1', who: 'Sofia Ramirez', topic: 'Schedule change request', at: 570 },
-    { id: 'mt2', who: 'Ethan Park',    topic: 'Grades check-in',         at: 660 },
-    { id: 'mt3', who: 'Maya Thompson', topic: 'Attendance check-in',     at: 795 },
-    { id: 'mt4', who: 'Lucas Bennett', topic: 'Course sign-up conference', at: 840 }
-  ],
-  referrals: [
-    { id: 'r1', who: 'Jaylen Brooks', what: 'Math tutoring referral',  from: 'Abir Abielmona', status: 'Open' },
-    { id: 'r2', who: 'Ethan Park',    what: 'Advanced math review',    from: 'Abir Abielmona', status: 'Scheduled' },
-    { id: 'r3', who: 'Priya Nair',    what: 'Study skills support',    from: 'Lewis Griffin',  status: 'Open' }
-  ],
+  // Calendar events: type = event | half | test. Offsets are school days from today.
+  const EV = (id, off, title, type, time) => ({ id, date: iso(addSchoolDays(today, off)), title, type, time: time || '' });
+  const EVENTS = [
+    EV('c1', -3, 'Spirit Day', 'event', ''),
+    EV('c2', 2, 'Winter Concert', 'event', '6:30 pm'),
+    EV('c3', 5, 'Algebra Unit Test', 'test', '9:09 am'),
+    EV('c4', 7, 'Half day', 'half', '12:10 pm'),
+    EV('c5', 8, 'Science Benchmark', 'test', '10:28 am'),
+    EV('c6', 12, 'Family Night', 'event', '6:00 pm'),
+    EV('c7', 15, 'Half day', 'half', '12:10 pm')
+  ];
+  const EVENT_TYPES = { event: { label: 'Event', color: '#00408F' }, half: { label: 'Half day', color: '#D97706' }, test: { label: 'Testing', color: '#7C3AED' } };
 
-  /* Admin and Central Office. */
-  attendance: [94.9, 95.6, 96.1, 95.4, 95.8],     /* the five most recent school days, last one is the latest school day */
-  byGrade: [{ grade: 6, students: 290, absent: 12 }, { grade: 7, students: 280, absent: 13 }, { grade: 8, students: 272, absent: 10 }],
-  missingSchool: 95,
-  schools: [
-    { name: 'Hungary Creek Middle', type: 'Middle',     students: 842,  att: 95.8, home: true },
-    { name: 'Maple Ridge',          type: 'Elementary', students: 531,  att: 96.4 },
-    { name: 'Willow Run',           type: 'Elementary', students: 468,  att: 95.9 },
-    { name: 'Cedar Hollow',         type: 'Middle',     students: 786,  att: 94.8 },
-    { name: 'Stonebridge',          type: 'High',       students: 1412, att: 93.7 },
-    { name: 'Riverbend',            type: 'High',       students: 1271, att: 94.2 }
-  ],
+  const FORMS = [
+    { id: 'f1', cls: 'soc', title: 'Makeup work plan — SS7/Economics ACC', item: 's4' },
+    { id: 'f2', cls: 'spa', title: 'Makeup work plan — Foundations of Spanish Part A', item: 'n4' }
+  ];
 
-  /* Next year's course sign-up. left = seats left, of = seats in total. */
-  courses: {
+  const COURSES = {
     required: [
-      { subject: 'English',        opts: [{ id: 'c1', name: 'English 8', credit: 1, icon: 'book', left: 38, of: 90, text: 'Literary analysis, argument writing and research projects built on seventh-grade skills.' }] },
-      { subject: 'Math',           opts: [{ id: 'c2', name: 'Math 8', credit: 1, icon: 'calc', left: 22, of: 75, text: 'Linear functions, geometry basics and data analysis at a steady, supported pace.' },
-                                         { id: 'c3', name: 'Geometry', credit: 1, icon: 'calc', left: 9, of: 30, text: 'Proof, transformations and measurement for students ready after Algebra I.' }] },
-      { subject: 'Science',        opts: [{ id: 'c4', name: 'Science 8', credit: 1, icon: 'flask', left: 31, of: 90, text: 'Earth systems, energy and chemistry through labs and design challenges.' }] },
-      { subject: 'Social studies', opts: [{ id: 'c5', name: 'Civics & Economics', credit: 1, icon: 'globe', left: 27, of: 90, text: 'How government works, how markets work and how citizens take part.' }] }
+      { id: 'math8', name: 'Math 8', credits: 1, seats: 14, cap: 28, desc: 'Grade-level math with a focus on linear functions, geometry and data.' },
+      { id: 'geo', name: 'Geometry', credits: 1, seats: 4, cap: 24, desc: 'High-school credit course on proofs, congruence, similarity and measurement.' }
     ],
     electives: [
-      { id: 'x1', name: 'Art 8',            credit: 0.5, icon: 'palette',  left: 6,  of: 24, text: 'Drawing, painting and sculpture with a portfolio of finished pieces.' },
-      { id: 'x2', name: 'Band',             credit: 1,   icon: 'music',    left: 14, of: 60, text: 'Ensemble playing, concert performances and music reading.' },
-      { id: 'x3', name: 'Spanish Part B',   credit: 1,   icon: 'chat',     left: 11, of: 28, text: 'Continues Part A: conversation, reading short texts and culture.' },
-      { id: 'x4', name: 'Computer Science', credit: 0.5, icon: 'code',     left: 3,  of: 26, text: 'Intro programming, logic and building small interactive projects.' },
-      { id: 'x5', name: 'Health/PE 8',      credit: 0.5, icon: 'dumbbell', left: 25, of: 60, text: 'Fitness, team sports and everyday health habits.' },
-      { id: 'x6', name: 'Journalism',       credit: 0.5, icon: 'news',     left: 12, of: 24, text: 'Reporting, interviewing and producing the school news feed.' }
+      { id: 'band', name: 'Concert Band', credits: 0.5, seats: 11, cap: 40, desc: 'Ensemble practice and performances for beginning and returning players.' },
+      { id: 'robo', name: 'Robotics', credits: 0.5, seats: 3, cap: 22, desc: 'Design, build and program small robots, then test them in team challenges.' },
+      { id: 'photo', name: 'Digital Photography', credits: 0.5, seats: 16, cap: 24, desc: 'Composition, lighting and editing, finished with a small portfolio.' },
+      { id: 'cook', name: 'Foods and Nutrition', credits: 0.5, seats: 9, cap: 20, desc: 'Basic kitchen skills, food safety and planning balanced meals.' }
     ]
-  }
-};
+  };
+
+  const COUNSELOR = {
+    followups: [
+      { id: 'f1', student: 'Dylan Ortiz', grade: 7, reason: 'Three missing assignments in two classes', date: iso(addSchoolDays(today, -2)), status: 'Open' },
+      { id: 'f2', student: 'Hannah Cho', grade: 8, reason: 'Course change request for next semester', date: iso(addSchoolDays(today, -1)), status: 'Scheduled' },
+      { id: 'f3', student: 'Marcus Bell', grade: 6, reason: 'Check-in after extended absence', date: iso(addSchoolDays(today, 1)), status: 'Scheduled' },
+      { id: 'f4', student: 'Priya Raman', grade: 7, reason: 'Study skills support', date: iso(addSchoolDays(today, 2)), status: 'Open' },
+      { id: 'f5', student: 'Eli Navarro', grade: 8, reason: 'Schedule conflict between electives', date: iso(addSchoolDays(today, -4)), status: 'Open' }
+    ],
+    meetings: [
+      { time: '9:15 AM', student: 'Dylan Ortiz', topic: 'Missing work plan' },
+      { time: '10:40 AM', student: 'Hannah Cho', topic: 'Course change request' },
+      { time: '1:05 PM', student: 'Eli Navarro', topic: 'Elective schedule conflict' }
+    ],
+    referrals: [
+      { id: 'r1', student: 'Marcus Bell', from: 'Karen Haluska', reason: 'Attendance concern', date: iso(addSchoolDays(today, -3)) },
+      { id: 'r2', student: 'Olivia Grant', from: 'Lewis Griffin', reason: 'Peer conflict in class', date: iso(addSchoolDays(today, -2)) },
+      { id: 'r3', student: 'Noah Brooks', from: 'Jack Clark', reason: 'Academic support request', date: iso(addSchoolDays(today, -1)) }
+    ]
+  };
+
+  const ATTENDANCE = [95.1, 94.6, 95.8, 96.2, 95.4, 94.1, 93.9, 95.7, 96.0, 95.3];
+  const attDates = (() => { const out = []; let d = addSchoolDays(today, -1); for (let i = 0; i < 10; i++) { out.unshift(iso(d)); d = addSchoolDays(d, -1); } return out; })();
+  const HC_ENROLMENT = 842;
+  const SCHOOLS = [
+    { name: 'Hungary Creek Middle', level: 'Middle', enrol: HC_ENROLMENT, att: ATTENDANCE[ATTENDANCE.length - 1] },
+    { name: 'Maple Grove Elementary', level: 'Elementary', enrol: 512, att: 95.9 },
+    { name: 'Ridgeview Middle', level: 'Middle', enrol: 905, att: 94.8 },
+    { name: 'Oakfield High', level: 'High', enrol: 1486, att: 93.7 },
+    { name: 'Stonebrook Elementary', level: 'Elementary', enrol: 468, att: 96.4 },
+    { name: 'Westmark High', level: 'High', enrol: 1377, att: 94.2 }
+  ];
+
+  const ROLES = {
+    student: { label: 'Student', person: 'Joey Natale', sub: 'Grade 7', initials: 'JN' },
+    parent: { label: 'Parent', person: 'Tina Natale', sub: 'Parent of Joey Natale', initials: 'TN' },
+    teacher: { label: 'Teacher', person: 'Abir Abielmona', sub: 'Algebra I', initials: 'AA' },
+    counselor: { label: 'Counselor', person: 'Ms. Carter', sub: 'School counselor', initials: 'MC' },
+    admin: { label: 'Principal', person: 'Dr. Elizabeth P. Terrier', sub: 'Principal', initials: 'ET' },
+    central: { label: 'Central Office', person: 'Dr. Reyes', sub: 'Director of Student Services', initials: 'DR' }
+  };
+
+  return { today, iso, parse, isWk, addDays, addSchoolDays, schoolDay, ago, SCHOOL, CLASSES, ADVISORY, cls, BELL, SCHOOL_START, SCHOOL_END,
+    ASSIGNMENTS, QUEUE, TEACHER_DAY, ANNOUNCEMENTS, MESSAGES, EVENTS, EVENT_TYPES, FORMS, COURSES, COUNSELOR, ATTENDANCE, attDates, SCHOOLS, ROLES };
+})();

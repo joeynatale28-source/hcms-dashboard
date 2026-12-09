@@ -1,3 +1,4 @@
-# Hungary Creek Middle School (demo)
+# Hungary Creek Middle School dashboard
 
-UI-only concept. Static HTML, CSS and JavaScript; sample content lives in `data.js`. Open `index.html` or run `python3 -m http.server`.
+UI-only school dashboard (no backend). Open `index.html`. Dark by default, light and system themes in Settings.
+All names, grades and messages are sample data.

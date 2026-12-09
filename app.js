@@ -1,573 +1,575 @@
-/* Hungary Creek Middle School: UI-only demo. No backend, no real sign-in. Content comes from data.js. */
-(() => {
 'use strict';
-const H = window.HC;
-const $ = (s, el = document) => el.querySelector(s);
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+(() => {
+  const $root = document.getElementById('root');
+  const $modal = document.getElementById('modal');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------- Icons ---------- */
-const ICON = Object.assign({ 
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  x: '<path d="M18 6 6 18M6 6l12 12"/>',
-  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
-  left: '<path d="m15 18-6-6 6-6"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
-  right: '<path d="m9 18 6-6-6-6"/>',
-  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
-  inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
-  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-  contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
-  lock: '<rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', }, {
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
-  chart: '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
-  cap: '<path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
-  book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
-  calc: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/>',
-  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
-  flask: '<path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.5a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5L14.2 10.4a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7M7 16h10"/>',
-  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
-  palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
-  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
-  dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
-  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-  building: '<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
-  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
-  news: '<path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M18 8h2a0 0 0 0 1 0 0v10a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h4"/>',
-  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
-  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-  clip: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/>'
-});
-const ic = (n, cls = '') => `<svg class="svg ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
+  /* ---------- icons ---------- */
+  const IC = {
+    today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    grades: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+    signup: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    cal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    mega: '<path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+    building: '<path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    chevL: '<path d="M15 18l-6-6 6-6"/>', chevR: '<path d="M9 18l6-6-6-6"/>', chevD: '<path d="M6 9l6 6 6-6"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    brush: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.7 7L3 20.5l1.5-5.3A8 8 0 1 1 21 12z"/>',
+    heart: '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/>',
+    form: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'
+  };
+  const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+  const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.5" cy="10.5" rx="2" ry="2.7"/><ellipse cx="10.5" cy="6.8" rx="2" ry="2.7"/><ellipse cx="14.5" cy="6.8" rx="2" ry="2.7"/><ellipse cx="18" cy="10.5" rx="2" ry="2.7"/><path d="M12.2 11c-3 0-5.7 3.3-5.7 5.6 0 1.8 1.3 2.4 2.6 2.4 1.2 0 2-.6 3.1-.6s1.9.6 3.1.6c1.3 0 2.6-.6 2.6-2.4 0-2.3-2.7-5.6-5.7-5.6z"/></svg>';
+  const logo = () => `<span class="logo">${PAW}</span>`;
 
-/* ---------- Dates and times ---------- */
-const DAY = 864e5;
-const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
-const today = () => startOfDay(new Date());
-const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const dayDiff = (a, b) => Math.round((startOfDay(a) - startOfDay(b)) / DAY);
-const NB = s => String(s).replace(/ /g, ' ');
-const fmtD = d => NB(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
-const fmtLong = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-const wd = n => { let d = addDays(today(), n); const step = n < 0 ? -1 : 1; while (isWeekend(d)) d = addDays(d, step); return d; };   /* a weekday near today + n */
-const schoolDay = () => { let d = today(); while (isWeekend(d)) d = addDays(d, 1); return d; };
-const lastSchoolDay = () => { let d = today(); while (isWeekend(d)) d = addDays(d, -1); return d; };
-const ANCHOR = new Date(2026, 11, 7);   /* Monday Dec 7, 2026 is Day 1; weekdays alternate Day 1 / Day 2 (a stand-in for the real rotation) */
-function dayNo(d) {
-  let n = 0, x = startOfDay(ANCHOR); const t = startOfDay(d), step = t >= x ? 1 : -1;
-  while (!sameDay(x, t)) { x = addDays(x, step); if (!isWeekend(x)) n += step; }
-  return ((n % 2) + 2) % 2 === 0 ? 1 : 2;
-}
-const hm = m => { const h = Math.floor(m / 60), mm = m % 60; return { s: `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')}`, ap: h >= 12 ? 'PM' : 'AM' }; };
-const tm = m => { const t = hm(m); return NB(`${t.s} ${t.ap}`); };
-const rng = ([a, b]) => { const A = hm(a), B = hm(b); return NB(A.ap === B.ap ? `${A.s}–${B.s} ${B.ap}` : `${A.s} ${A.ap}–${B.s} ${B.ap}`); };
-const ago = ms => { const h = (Date.now() - ms) / 36e5; return h < 1 ? 'Just now' : h < 24 ? `${Math.floor(h)}h ago` : `${Math.floor(h / 24)}d ago`; };
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const clipWords = (s, n) => { if (s.length <= n) return s; const c = s.slice(0, n + 1).replace(/\s+\S*$/, '').replace(/[,;:.\s]+$/, ''); return c + '…'; };
+  /* ---------- persisted state ---------- */
+  const KEY = 'hcms.v1';
+  let stored = {};
+  try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { stored = {}; }
+  const P = Object.assign({
+    theme: 'dark', density: 'comfortable', font: 'medium', role: null,
+    status: {}, accepted: {}, msg: {}, added: [], forms: {}, ann: [], events: null, fu: {}, signup: null,
+    notif: { messages: true, missing: true, announcements: true, digest: false }, priv: { receipts: true, usage: false }
+  }, stored);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* ignore */ } };
 
-/* ---------- Grades ---------- */
-const letter = p => p >= 97 ? 'A+' : p >= 93 ? 'A' : p >= 90 ? 'A−' : p >= 87 ? 'B+' : p >= 83 ? 'B' : p >= 80 ? 'B−' : p >= 77 ? 'C+' : p >= 73 ? 'C' : p >= 70 ? 'C−' : 'D';
-const POINTS = { 'A+': 4, 'A': 4, 'A−': 3.7, 'B+': 3.3, 'B': 3, 'B−': 2.7, 'C+': 2.3, 'C': 2, 'C−': 1.7, 'D': 1 };
-const GOOD = 'var(--good)', WARN = 'var(--warn)', BAD = 'var(--bad)';
-const bandColor = l => l[0] === 'A' ? GOOD : l[0] === 'B' ? WARN : BAD;
-const CLS = Object.fromEntries(H.classes.map(c => [c.k, c]));
-const period = c => (c.day - 1) * 4 + c.slot;
-const gpa = () => (H.classes.reduce((s, c) => s + POINTS[letter(c.pct)], 0) / H.classes.length).toFixed(2);
+  const S = { view: null, fresh: true, ui: { selRole: 'student', gradeOpen: {}, drafts: {}, msgFilter: 'all', msgQ: '', msgSel: null, reading: false, calQ: '', calSearch: false, cal: null, signup: null } };
 
-/* ---------- State ---------- */
-const ROLES = ['Student', 'Teacher', 'Counselor', 'Admin', 'Central Office', 'Parent'];
-const ROLE_LABEL = { Admin: 'Admin/Principal' };
-const ROLE_ICON = { Student: 'book', Teacher: 'pen', Counselor: 'chat', Admin: 'building', 'Central Office': 'globe', Parent: 'users' };
-const NAV = {
-  Student: [['today', 'Today', 'sun'], ['classes', 'Classes', 'book'], ['messages', 'Messages', 'mail'], ['grades', 'Grades', 'chart'], ['courses', 'Course sign-up', 'cap'], ['calendar', 'Calendar', 'cal']],
-  Teacher: [['overview', 'Overview', 'sun'], ['calendar', 'Calendar', 'cal']],
-  Counselor: [['desk', 'Follow-ups', 'inbox'], ['calendar', 'Calendar', 'cal']],
-  Admin: [['overview', 'School overview', 'chart'], ['calendar', 'Calendar', 'cal']],
-  'Central Office': [['overview', 'District overview', 'building'], ['calendar', 'Calendar', 'cal']],
-  Parent: [['life', 'School life', 'users'], ['calendar', 'Calendar', 'cal']]
-};
-const SRC = { Teacher: '#6B9AF0', 'Henrico district': '#4DBDB3', School: '#A3A3A3' };
-const NOTIF = {
-  Student: [['ann', 'Announcements', 'Teachers and the district.'], ['msg', 'Messages', 'New messages from teachers.'], ['due', 'Due dates', 'A reminder the day before work is due.']],
-  Teacher: [['late', 'Late work', 'When a student finishes missing work.'], ['ann', 'Announcements', 'School and district posts.']],
-  Counselor: [['fu', 'Follow-ups', 'When a follow-up is due.'], ['mt', 'Meetings', 'A reminder before each meeting.']],
-  Admin: [['att', 'Attendance report', 'A daily summary.'], ['ann', 'Announcements', 'School and district posts.']],
-  'Central Office': [['att', 'District report', 'A daily attendance summary.'], ['ann', 'Announcements', 'District posts.']],
-  Parent: [['miss', 'Missing work', 'When something is marked missing.'], ['form', 'Forms to sign', 'When a makeup form is ready.'], ['ann', 'Announcements', 'Teachers, the school and the district.']]
-};
+  /* ---------- helpers ---------- */
+  const MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const MOS = MO.map(m => m.slice(0, 3));
+  const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const WDS = WD.map(w => w.slice(0, 3));
+  const fmtDate = iso => { const d = D.parse(iso); return `${WDS[d.getDay()]}, ${MOS[d.getMonth()]} ${d.getDate()}`; };
+  const fmtLong = d => `${WD[d.getDay()]}, ${MO[d.getMonth()]} ${d.getDate()}`;
+  const nw = s => `<span class="nw">${esc(s)}</span>`;
+  const clock = d => { let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
+  const minStr = m => { let h = Math.floor(m / 60); const mm = String(m % 60).padStart(2, '0'); h = h % 12 || 12; return `${h}:${mm}`; };
+  const minAp = m => (m >= 720 ? 'PM' : 'AM');
+  const range = (s, e) => (minAp(s) === minAp(e) ? `${minStr(s)}–${minStr(e)} ${minAp(e)}` : `${minStr(s)} ${minAp(s)}–${minStr(e)} ${minAp(e)}`);
+  const dayDiff = d => Math.round((D.today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const stamp = d => { const n = dayDiff(d); if (n <= 0) return clock(d); if (n === 1) return 'Yesterday'; if (n < 7) return WDS[d.getDay()]; return `${MOS[d.getMonth()]} ${d.getDate()}`; };
+  const stampLong = d => { const n = dayDiff(d); if (n <= 0) return `Today, ${clock(d)}`; if (n === 1) return `Yesterday, ${clock(d)}`; return `${WDS[d.getDay()]}, ${MOS[d.getMonth()]} ${d.getDate()}`; };
+  const initials = n => { let w = n.replace(/^(Dr|Ms|Mr|Mrs)\.\s+/, '').split(/\s+/).filter(x => !/^[A-Z]\.$/.test(x)); if (w.length < 2) w = n.split(/\s+/); return w.map(x => x[0]).slice(0, 2).join('').toUpperCase(); };
+  const avatar = (n, sm) => `<span class="avatar${sm ? ' sm' : ''}">${esc(initials(n))}</span>`;
+  const dot = c => `<span class="dot" style="background:${c}"></span>`;
+  const clsLabel = c => `<span class="clsname">${dot(c.color)}${esc(c.name)}</span>`;
+  const TAGC = { Teacher: 'var(--tag-teacher)', Henrico: 'var(--tag-henrico)', School: 'var(--tag-school)' };
+  const tag = t => `<span class="tag" style="--c:${TAGC[t] || TAGC.School}"><span class="dot"></span>${esc(t)}</span>`;
+  const pluralize = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const letter = p => (p >= 90 ? 'A' : p >= 80 ? 'B' : 'C');
+  const role = () => D.ROLES[P.role];
 
-const S = {
-  screen: 'login', role: 'Student', pick: 'Student', sec: 'today', theme: lsGet('hc_theme') || 'dark',
-  drawer: false, dlg: null, settings: null,
-  miss: H.missing.map(m => ({ ...m, status: 'missing', due: wd(m.off) })),
-  soon: H.dueSoon.map(d => ({ ...d, due: wd(d.off) })),
-  ann: H.announcements.map(a => ({ ...a, at: Date.now() - a.h * 36e5 })),
-  events: H.events.map(e => ({ ...e, d: new Date(e.date[0], e.date[1] - 1, e.date[2]) })),
-  inbox: H.inbox.map(m => ({ ...m, at: Date.now() - m.h * 36e5, replies: [] })),
-  sent: H.sent.map(m => ({ ...m, at: Date.now() - m.h * 36e5 })),
-  queue: H.queue.map(q => ({ ...q, cls: 'alg', due: wd(q.off) })),
-  follow: H.followups.map(f => ({ ...f, due: wd(f.off) })),
-  forms: H.missing.map(m => ({ id: 'f' + m.id, miss: m.id, signed: false })),
-  notif: {}, annAll: false, folder: 'inbox', msg: 'i1', reading: false, draft: {},
-  req: {}, els: [], reqSent: false, calOff: 0
-};
-let uidN = 100;
-const uid = p => p + (++uidN);
-const person = () => H.people[S.role];
-const roleName = r => ROLE_LABEL[r] || r;
-const missingOpen = () => S.miss.filter(m => m.status === 'missing');
+  /* ---------- derived data ---------- */
+  const assignments = () => D.ASSIGNMENTS.map(a => Object.assign({}, a, { status: P.status[a.id] || a.status }));
+  const missing = () => assignments().filter(a => a.status === 'missing').sort((a, b) => a.due.localeCompare(b.due));
+  const submitted = () => assignments().filter(a => a.status === 'submitted');
+  const dueSoon = () => { const lim = D.iso(D.addDays(D.today, 7)), t = D.iso(D.today); return assignments().filter(a => a.status === 'todo' && a.due >= t && a.due <= lim).sort((a, b) => a.due.localeCompare(b.due)); };
+  const gpa = () => (D.CLASSES.reduce((s, c) => s + { A: 4, B: 3, C: 2 }[letter(c.pct)], 0) / D.CLASSES.length).toFixed(2);
+  const queue = () => {
+    const base = D.QUEUE.filter(q => !P.accepted[q.id]).map(q => Object.assign({}, q));
+    const joey = submitted().filter(a => a.cls === 'alg').map(a => ({ id: a.id, student: 'Joey Natale', title: a.title, due: a.due, cls: a.cls, joey: true }));
+    return joey.concat(base);
+  };
+  const daysLate = iso => Math.max(1, Math.round((D.today - D.parse(iso)) / 864e5));
+  const events = () => P.events || D.EVENTS;
+  const anns = () => D.ANNOUNCEMENTS.map(a => Object.assign({}, a)).concat(P.ann.map(a => Object.assign({}, a, { at: new Date(a.at) }))).sort((a, b) => b.at - a.at);
+  const msgs = () => {
+    const all = D.MESSAGES.concat(P.added.map(m => Object.assign({}, m, { thread: m.thread.map(t => Object.assign({}, t, { at: new Date(t.at) })) })));
+    return all.map(m => {
+      const st = P.msg[m.id] || {};
+      const extra = (st.extra || []).map(t => ({ who: 'me', at: new Date(t.at), text: t.text }));
+      return Object.assign({}, m, { unread: st.unread !== undefined ? st.unread : m.unread, flagged: st.flagged !== undefined ? st.flagged : m.flagged, thread: m.thread.concat(extra) });
+    }).sort((a, b) => b.thread[b.thread.length - 1].at - a.thread[a.thread.length - 1].at);
+  };
+  const firstSentence = t => { const s = t.replace(/\s+/g, ' ').trim(); const m = s.match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : s; };
+  const periodOf = (slot, day) => (day === 2 ? slot + 4 : slot);
 
-/* ---------- Small components ---------- */
-const initials = n => { const w = n.replace(/^(Dr\.|Mr\.|Ms\.|Mrs\.)\s*/, '').split(/\s+/).filter(Boolean); return ((w[0] || '')[0] || '') + (w.length > 1 ? w[w.length - 1][0] : ''); };
-const av = (n, cls = '') => `<span class="av ${cls}" aria-hidden="true">${esc(initials(n))}</span>`;
-const cdot = c => `<span class="cdot" style="--c:${c.color}"><i></i>${esc(c.name)}</span>`;
-const tile = (c, cls = '') => `<span class="tile ${cls}" style="--c:${c.color}">${ic(c.icon)}</span>`;
-const tag = (label, color, lo = '') => `<span class="tag ${lo}" style="--c:${color}"><i></i>${esc(label)}</span>`;
-const srcTag = s => tag(s, SRC[s] || '#A3A3A3');
-const gbar = (p, l) => `<div class="gb" role="img" aria-label="${p} percent"><i style="--p:${p}%;--bc:${bandColor(l)}"></i></div>`;
-const ph = (title, sub, action = '') => `<div class="ph"><div><h1>${title}</h1><div class="sub">${sub}</div></div>${action}</div>`;
-const card = (title, body, opt = {}) => `<section class="card ${opt.cls || ''}">${title ? `<div class="ch"><h2>${title}</h2>${opt.count != null ? `<span class="count">${opt.count}</span>` : ''}${opt.hint ? `<span class="hint">${opt.hint}</span>` : ''}</div>` : ''}<div class="cb ${opt.pad ? 'pad' : ''}">${body}</div></section>`;
-const empty = (icon, title, text) => `<div class="empty"><div><div class="ill">${ic(icon)}</div><h3>${title}</h3><p>${text}</p></div></div>`;
-const dueText = d => { const n = dayDiff(d, today()); return n < 0 ? `${plural(-n, 'day')} overdue` : n === 0 ? 'Due today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
-const lateText = d => { const n = dayDiff(today(), d); return plural(Math.max(n, 0), 'day') + ' late'; };
-const foot = () => `<footer class="foot"><b>${esc(H.school.name)}</b><span class="nw">${esc(H.school.address)}</span> · <span class="nw">${esc(H.school.mascot)}</span> · <span class="nw">${esc(H.school.hours)}</span> · <span class="nw">Half-day dismissal ${esc(H.school.halfDay)}</span><br>${esc(H.school.motto)}</footer>`;
-const logo = () => `<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="11" rx="2" ry="2.5"/><ellipse cx="10" cy="6.6" rx="2" ry="2.6"/><ellipse cx="14" cy="6.6" rx="2" ry="2.6"/><ellipse cx="18" cy="11" rx="2" ry="2.5"/><path d="M12 12c-3.2 0-5.7 2.9-5.7 5.3 0 1.7 1.3 2.4 2.8 2.4 1.1 0 1.8-.5 2.9-.5s1.8.5 2.9.5c1.5 0 2.8-.7 2.8-2.4 0-2.4-2.5-5.3-5.7-5.3z"/></svg></span>`;
-
-/* ---------- Announcements ---------- */
-const sortedAnn = () => [...S.ann].sort((a, b) => b.at - a.at);
-const annItem = a => `<article class="an"><div class="meta">${srcTag(a.source)}<span>${esc(a.author)} · ${ago(a.at)}</span></div><h3>${esc(a.title)}</h3><p>${esc(a.body)}</p></article>`;
-function annCard(list, title = 'Announcements', limit = 4) {
-  const shown = S.annAll ? list : list.slice(0, limit);
-  const more = list.length > limit ? `<div class="more"><button class="btn sm out" data-act="annall">${S.annAll ? 'Show fewer' : `Show all ${list.length}`}</button></div>` : '';
-  return card(title, list.length ? shown.map(annItem).join('') + more : empty('mail', 'No announcements', 'New posts show up here.'), { count: list.length });
-}
-
-/* ---------- Student: Today ---------- */
-function todayView() {
-  const t = today(), sd = schoolDay(), isToday = sameDay(t, sd), dn = dayNo(sd);
-  const hr = new Date().getHours();
-  const hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-  const meets = dn === 1 ? 'periods 1–4 meet; periods 5–8 do not meet' : 'periods 5–8 meet; periods 1–4 do not meet';
-  const sub = isToday ? `${fmtLong(t)} · Day ${dn} — ${meets.replace('meet;', 'meet today;')}` : `No school today · Next school day is ${fmtLong(sd)} · Day ${dn} — ${meets}`;
-  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
-  const inHours = isToday && nowM >= H.bell.arrival[0] && nowM < H.bell.slots[3][1];
-  const rows = [{ name: 'Arrival / Drop Off', sub: 'Doors open for students', r: H.bell.arrival }, { name: 'Advisory', sub: `${H.advisory.teacher} · ${H.advisory.room}`, r: H.bell.advisory }]
-    .concat(H.classes.filter(c => c.day === dn).sort((a, b) => a.slot - b.slot).map(c => ({ c, name: c.name, sub: `Period ${period(c)} · ${c.teacher} · ${c.room}`, r: H.bell.slots[c.slot - 1], note: H.bell.notes[c.slot] })));
-  const cur = inHours ? rows.findIndex(r => nowM >= r.r[0] && nowM < r.r[1]) : -1;
-  const nextIdx = inHours && cur < 0 ? rows.findIndex(r => r.r[0] > nowM) : -1;
-  const markAt = cur >= 0 ? cur : nextIdx;
-  const sched = rows.map((r, i) => (i === markAt ? `<div class="nowline">Now · ${tm(nowM)}</div>` : '') +
-    `<div class="blk ${i === cur ? 'now' : ''}" style="${r.c ? `--c:${r.c.color}` : ''}" ${i === cur ? 'aria-current="time"' : ''}><div class="tm">${rng(r.r)}</div><span class="rib"></span><div class="bt"><div class="t">${esc(r.name)}</div><div class="s">${esc(r.sub)}</div>${r.note ? `<div class="s">${esc(r.note)}</div>` : ''}</div></div>`).join('');
-  return `${ph(`${hello}, Joey`, esc(sub))}
-  <div class="grid g75 rev">
-    <div class="col">${card(isToday ? 'Today’s schedule' : 'Next school day', sched, { hint: `Day ${dn}` })}${annCard(sortedAnn().filter(a => a.source !== 'School'))}</div>
-    <div class="col">${missingCard(true)}${soonCard()}</div>
-  </div>`;
-}
-function missingCard(canFinish) {
-  const items = S.miss.filter(m => m.status !== 'accepted');
-  const rows = items.map(m => { const c = CLS[m.cls];
-    return `<div class="li"><div class="main-c"><div class="t">${esc(m.title)}</div><div class="s">${cdot(c)} · Due ${fmtD(m.due)} · <span class="late nw">${dueText(m.due)}</span></div></div>${m.status === 'sent' ? `<span class="pill">Sent for review</span>` : canFinish ? `<button class="btn sm out" data-act="finish" data-id="${m.id}" data-fk="finish-${m.id}">I finished this</button>` : ''}</div>`; }).join('');
-  return card('Missing work', items.length ? rows : empty('check', 'Nothing missing', 'Everything due so far is in.'), { count: missingOpen().length });
-}
-function soonCard() {
-  const lo = today(), hi = addDays(lo, 7);
-  const items = S.soon.filter(d => d.due >= lo && d.due <= hi).sort((a, b) => a.due - b.due);
-  const rows = items.map(d => `<div class="li"><div class="main-c"><div class="t">${esc(d.title)}</div><div class="s">${cdot(CLS[d.cls])} · ${fmtD(d.due)}</div></div><span class="s nw">${dueText(d.due)}</span></div>`).join('');
-  return card('Due in the next 7 days', items.length ? rows : empty('check', 'Nothing due soon', 'No work is due in the next 7 days.'), { count: items.length });
-}
-
-/* ---------- Student: Classes ---------- */
-function classesView() {
-  const cards = H.classes.map(c => {
-    const l = letter(c.pct), miss = S.miss.find(m => m.cls === c.k && m.status !== 'accepted');
-    const nxt = S.soon.filter(d => d.cls === c.k && d.due >= today()).sort((a, b) => a.due - b.due)[0];
-    const foot = miss ? `<span class="late">${miss.status === 'sent' ? 'Sent for review' : 'Missing'}</span> · <b>${esc(miss.title)}</b>${miss.status === 'missing' ? ` · <span class="nw">${dueText(miss.due)}</span>` : ''}`
-      : nxt ? `Next due · <b>${esc(nxt.title)}</b> · ${fmtD(nxt.due)}` : 'Nothing due in the next 7 days.';
-    return `<article class="card cc"><div class="hd">${tile(c)}<div><div class="t">${esc(c.name)}</div><div class="s">${esc(c.teacher)} · ${esc(c.room)}</div></div></div>
-      <div class="when"><span class="pill">Day ${c.day} · Period ${period(c)}</span><span class="pill">${rng(H.bell.slots[c.slot - 1])}</span></div>
-      <div class="gr"><span class="l">${l}</span>${gbar(c.pct, l)}<span class="p">${c.pct}%</span></div>
-      <div class="nx">${foot}</div></article>`;
-  }).join('');
-  const a = H.advisory;
-  const adv = `<article class="card cc"><div class="hd"><span class="tile plain">${ic('users')}</span><div><div class="t">${a.name}</div><div class="s">${esc(a.teacher)} · ${esc(a.room)}</div></div></div>
-    <div class="when"><span class="pill">Days 1 and 2</span><span class="pill">${rng(H.bell.advisory)}</span></div>
-    <div class="s" style="margin:0">Check-in, announcements and planning with your advisor. Advisory is not graded.</div>
-    <div class="nx">Meets every school day, before first period.</div></article>`;
-  return `${ph('Classes', 'Your eight classes and advisory.')}<div class="grid g3" style="align-items:stretch">${cards}${adv}</div>`;
-}
-
-/* ---------- Student: Messages ---------- */
-const msgList = () => S.folder === 'inbox' ? S.inbox : S.sent;
-function messagesView() {
-  const list = [...msgList()].sort((a, b) => b.at - a.at);
-  if (!list.find(m => m.id === S.msg)) S.msg = list[0] ? list[0].id : null;
-  const unread = S.inbox.filter(m => m.unread).length;
-  const rows = list.map(m => { const name = S.folder === 'inbox' ? m.from : m.to;
-    return `<button class="mrow ${m.id === S.msg ? 'sel' : ''} ${m.unread ? 'unread' : ''}" data-act="openmsg" data-id="${m.id}" data-fk="msg-${m.id}">${m.unread ? '<span class="udot" aria-label="Unread"></span>' : ''}${av(name)}<div><div class="fr">${S.folder === 'sent' ? 'To: ' : ''}${esc(name)}</div><div class="sj">${esc(m.subject)}</div><div class="pv">${esc(m.preview)}</div></div><span class="tt">${ago(m.at)}</span></button>`; }).join('');
-  const m = list.find(x => x.id === S.msg);
-  const c = m && m.cls ? CLS[m.cls] : null;
-  const who = m ? (S.folder === 'inbox' ? m.from : m.to) : '';
-  const read = m ? `<div class="mscroll"><div class="minner">
-      <div class="mhead"><button class="icon-btn bare mback" data-act="mback" aria-label="Back to messages">${ic('left')}</button>${av(who, 's44')}<div class="who"><div class="nm">${esc(who)}</div><div class="ad">${c ? `${cdot(c)} · ${esc(c.room)}` : `Advisory · ${esc(H.advisory.room)}`}</div></div><span class="wh">${ago(m.at)}</span></div>
-      <h2 class="msub">${esc(m.subject)}</h2>
-      <div class="mbody">${m.body.map(p => `<p>${esc(p)}</p>`).join('')}</div>
-      ${(m.replies || []).map(r => `<div class="mrep"><div class="rh">You · ${ago(r.at)}</div><div class="mbody"><p>${esc(r.text)}</p></div></div>`).join('')}
-    </div></div>
-    ${S.folder === 'inbox' ? `<div class="reply"><div class="rb"><textarea class="inp" id="reply" placeholder="Write a reply to ${esc(who)}" aria-label="Reply">${esc(S.draft[m.id] || '')}</textarea><div class="ra"><span>Replies are saved in Sent.</span><button class="btn pri" data-act="reply" data-id="${m.id}">${ic('send', 'sm')}Send reply</button></div></div></div>` : ''}`
-    : empty('mail', 'No message selected', 'Choose a message from the list.');
-  return `${ph('Messages', `${unread ? plural(unread, 'unread message') : 'No unread messages'} · ${S.inbox.length} in inbox · ${S.sent.length} sent`, `<button class="btn pri" data-act="compose">${ic('plus', 'sm')}New message</button>`)}
-  <div class="card mail ${S.reading ? 'reading' : ''}">
-    <div class="mlist"><div class="mh"><div class="seg" role="tablist"><button role="tab" class="${S.folder === 'inbox' ? 'on' : ''}" data-act="folder" data-v="inbox">Inbox <span class="count">${S.inbox.length}</span></button><button role="tab" class="${S.folder === 'sent' ? 'on' : ''}" data-act="folder" data-v="sent">Sent <span class="count">${S.sent.length}</span></button></div></div>
-    <div class="mrows">${rows || empty('mail', 'Nothing here yet', 'Messages you send show up here.')}</div></div>
-    <div class="mread">${read}</div>
-  </div>`;
-}
-
-/* ---------- Student: Grades ---------- */
-function gradesView() {
-  const n = missingOpen().length;
-  const rows = H.classes.map(c => {
-    const l = letter(c.pct);
-    const miss = S.miss.filter(m => m.cls === c.k && m.status !== 'accepted').map(m => `<div class="asg"><span>${esc(m.title)}</span><span class="sc late">${m.status === 'sent' ? 'Sent for review' : 'Missing'}</span></div>`).join('');
-    const done = (H.graded[c.k] || []).map(([t, d, sc]) => `<div class="asg"><span>${esc(t)}</span><span class="sc">${sc}</span></div>`).join('');
-    return `<div class="grc"><div class="gl"><div class="hd" style="display:flex;gap:12px;align-items:center;margin-bottom:14px">${tile(c)}<div><div class="t">${esc(c.name)}</div><div class="s">${esc(c.teacher)}</div></div></div><div class="gr"><span class="l">${l}</span>${gbar(c.pct, l)}<span class="p">${c.pct}%</span></div></div><div class="asgs">${miss}${done}</div></div>`;
-  }).join('');
-  return `${ph('Grades', `GPA ${gpa()} · ${n} missing`)}${card('All classes', rows)}`;
-}
-
-/* ---------- Student: Course sign-up ---------- */
-const seat = c => { const low = c.left <= 5; return `<div class="seat ${low ? 'low' : ''}"><div class="tx2"><span>${c.left} of ${c.of} seats left</span>${low ? '<span class="few">Few seats left</span>' : ''}</div><div class="gb" role="img" aria-label="${c.left} of ${c.of} seats left"><i style="--p:${Math.round(c.left / c.of * 100)}%"></i></div></div>`; };
-function coursesView() {
-  const reqOk = H.courses.required.every(g => S.req[g.subject]);
-  const n = S.els.length, ok = reqOk && n >= 1 && n <= 3;
-  const chosenReq = H.courses.required.filter(g => S.req[g.subject]).length;
-  if (S.reqSent) {
-    const all = [...H.courses.required.flatMap(g => g.opts), ...H.courses.electives];
-    const picked = [...H.courses.required.map(g => S.req[g.subject]), ...S.els].map(id => all.find(c => c.id === id));
-    return `${ph('Course sign-up', 'Your request is with the counseling office.')}
-    ${card('Request sent', picked.map(c => `<div class="li"><span class="tile plain">${ic(c.icon)}</span><div class="main-c"><div class="t">${esc(c.name)}</div><div class="s">${c.credit.toFixed(1)} credit</div></div></div>`).join('') + `<div class="li"><div class="main-c s">A counselor confirms your schedule and replies in Messages.</div><button class="btn sm out" data-act="reqedit">Change request</button></div>`, { count: picked.length })}`;
+  /* ---------- navigation model ---------- */
+  function navItems() {
+    const r = P.role;
+    if (r === 'student') return [
+      { id: 'today', label: 'Today', icon: 'today', n: missing().length, blue: true },
+      { id: 'classes', label: 'Classes', icon: 'book', n: D.CLASSES.length + 1 },
+      { id: 'messages', label: 'Messages', icon: 'mail', n: msgs().filter(m => m.unread).length, blue: true },
+      { id: 'grades', label: 'Grades', icon: 'grades' },
+      { id: 'signup', label: 'Course sign-up', icon: 'signup' },
+      { id: 'calendar', label: 'Calendar', icon: 'cal' }];
+    if (r === 'parent') return [
+      { id: 'today', label: 'Overview', icon: 'today', n: missing().length, blue: true },
+      { id: 'grades', label: 'Grades', icon: 'grades' },
+      { id: 'calendar', label: 'Calendar', icon: 'cal' }];
+    if (r === 'teacher') return [
+      { id: 'today', label: 'Today', icon: 'today' },
+      { id: 'grading', label: 'Grading queue', icon: 'check', n: queue().length, blue: true },
+      { id: 'announce', label: 'Announcements', icon: 'mega' },
+      { id: 'calendar', label: 'Calendar', icon: 'cal' }];
+    if (r === 'counselor') return [
+      { id: 'today', label: 'Today', icon: 'today' },
+      { id: 'followups', label: 'Follow-ups', icon: 'check', n: D.COUNSELOR.followups.filter(f => (P.fu[f.id] || f.status) !== 'Done').length, blue: true }];
+    if (r === 'admin') return [
+      { id: 'today', label: 'Overview', icon: 'building' },
+      { id: 'announce', label: 'Announcements', icon: 'mega' }];
+    return [
+      { id: 'today', label: 'District', icon: 'building' },
+      { id: 'announce', label: 'Announcements', icon: 'mega' }];
   }
-  const opt = (c, subj, kind) => { const on = kind === 'r' ? S.req[subj] === c.id : S.els.includes(c.id);
-    return `<button class="opt" role="${kind === 'r' ? 'radio' : 'checkbox'}" aria-checked="${on}" data-act="pick" data-kind="${kind}" data-subj="${esc(subj || '')}" data-id="${c.id}" data-fk="pick-${c.id}"><div class="hd"><span class="tile plain">${ic(c.icon)}</span><div><div class="t">${esc(c.name)}</div><div class="s">${esc(subj || 'Elective')} · ${c.credit.toFixed(1)} credit</div></div><span class="ind ${kind}">${ic('check')}</span></div><div class="tx">${esc(c.text)}</div>${seat(c)}</button>`; };
-  const how = `<section class="card how"><div class="ch"><h2>How it works</h2></div><div class="cb"><ol><li>Choose one course in each required subject.</li><li>Choose one to three electives.</li><li>Send your request. A counselor confirms your schedule.</li></ol></div></section>`;
-  const status = `${chosenReq} of ${H.courses.required.length} required · ${plural(n, 'elective')} chosen`;
-  return `${ph('Course sign-up', `Pick your courses for next year. ${status}.`, `<button class="btn pri" data-act="sendreq" ${ok ? '' : 'disabled'} title="${ok ? '' : 'Choose every required subject and one to three electives'}">Send request</button>`)}
-  <div class="sechead"><h2>Required courses</h2><span>One per subject</span></div>
-  <div class="opts">${H.courses.required.flatMap(g => g.opts.map(c => opt(c, g.subject, 'r'))).join('')}${how}</div>
-  <div class="sechead"><h2>Electives</h2><span>Choose 1 to 3 · ${n} chosen</span></div>
-  <div class="opts">${H.courses.electives.map(c => opt(c, '', 'c')).join('')}</div>`;
-}
+  const hasClasses = () => ['student', 'parent', 'teacher'].includes(P.role);
+  const classNav = () => (P.role === 'teacher' ? [D.cls('alg')] : D.CLASSES);
 
-/* ---------- Calendar ---------- */
-function calendarView(canEdit) {
-  const base = new Date(today().getFullYear(), today().getMonth() + S.calOff, 1);
-  const y = base.getFullYear(), mo = base.getMonth(), dim = new Date(y, mo + 1, 0).getDate();
-  const lead = base.getDay(), weeks = Math.ceil((lead + dim) / 7), t = today();
-  const evOn = d => S.events.filter(e => sameDay(e.d, d)).sort((a, b) => a.title.localeCompare(b.title));
-  let w = '';
-  for (let r = 0; r < weeks; r++) {
-    w += '<div class="week" role="row">';
-    for (let c = 0; c < 7; c++) {
-      const d = new Date(y, mo, r * 7 + c - lead + 1), inM = d.getMonth() === mo, es = inM ? evOn(d) : [];
-      const chips = es.map(e => { const ty = H.eventTypes[e.type]; return canEdit ? `<button class="ev lo" style="--c:${ty[1]}" data-act="evedit" data-id="${e.id}" aria-label="${esc(e.title)}, ${ty[0]}. Edit">${esc(e.title)}</button>` : `<span class="ev lo" style="--c:${ty[1]}" title="${ty[0]}">${esc(e.title)}</span>`; }).join('');
-      w += `<div class="day ${inM ? '' : 'out'} ${sameDay(d, t) ? 'today' : ''}" role="cell"><span class="dn" ${sameDay(d, t) ? 'aria-label="Today"' : ''}>${d.getDate()}</span><div class="evs">${chips}</div><div class="evdots">${es.map(e => `<i style="--c:${H.eventTypes[e.type][1]}"></i>`).join('')}</div></div>`;
+  /* ---------- shell ---------- */
+  function sidebar() {
+    const r = role();
+    const items = navItems().map(i => `<button class="navrow${S.view === i.id ? ' on' : ''}" data-act="nav" data-view="${i.id}">${icon(i.icon)}<span class="lbl">${esc(i.label)}</span>${i.n ? `<span class="cnt${i.blue ? ' blue' : ''}">${i.n}</span>` : ''}</button>`).join('');
+    const target = P.role === 'student' ? 'classes' : P.role === 'parent' ? 'grades' : 'today';
+    const classes = hasClasses() ? `<div class="sb-label">${P.role === 'parent' ? 'Joey’s classes' : 'My classes'}</div>${classNav().map(c => `<button class="navrow" data-act="nav" data-view="${target}">${dot(c.color)}<span class="lbl">${esc(c.name)}</span></button>`).join('')}` : '';
+    return `<aside class="sidebar" aria-label="Main">
+      <div class="brand">${logo()}<b>Hungary Creek</b></div>
+      <nav>${items}</nav>${classes}
+      <div class="sb-label">School</div>
+      <button class="navrow" data-act="bell">${icon('clock')}<span class="lbl">Bell schedule</span></button>
+      <button class="navrow" data-act="schoolinfo">${icon('info')}<span class="lbl">School information</span></button>
+      <div class="sb-fill"></div>
+      <div class="person">${avatar(r.person, true)}<div class="who"><b>${esc(r.person)}</b><span>${esc(r.label)}</span></div>
+        <button class="ibtn" data-act="settings" aria-label="Settings">${icon('gear')}</button></div>
+    </aside>`;
+  }
+
+  function render() {
+    document.body.classList.toggle('is-login', !P.role);
+    const prev = { main: $root.querySelector('.main'), items: $root.querySelector('.m-items'), read: $root.querySelector('.m-read') };
+    const sc = { main: prev.main ? prev.main.scrollTop : 0, items: prev.items ? prev.items.scrollTop : 0, read: prev.read ? prev.read.scrollTop : 0, view: S.lastView };
+    const ae = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.in : null;
+    const caret = ae ? document.activeElement.selectionStart : 0;
+    if (!P.role) { $root.innerHTML = loginHtml(); return; }
+    const views = VIEWS[P.role];
+    if (!views[S.view]) S.view = Object.keys(views)[0];
+    const open = $root.querySelector('.app.open') ? ' open' : '';
+    const viewHtml = views[S.view]();
+    $root.innerHTML = `<div class="app${open}">${sidebar()}<div class="scrim" data-act="menu"></div>
+      <button class="ibtn menu-btn" data-act="menu" aria-label="Menu">${icon('menu')}</button>
+      <main class="main"><div class="view${S.fresh ? '' : ' still'}">${viewHtml}</div></main></div>`;
+    const keep = S.lastView === S.view && !S.fresh;
+    const m = $root.querySelector('.main'); if (m && keep) m.scrollTop = sc.main;
+    const mi = $root.querySelector('.m-items'); if (mi && keep) mi.scrollTop = sc.items;
+    const mr = $root.querySelector('.m-read'); if (mr && keep) mr.scrollTop = sc.read;
+    S.lastView = S.view; S.fresh = false;
+    if (ae) { const el = $root.querySelector(`[data-in="${ae}"]`); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { /* ignore */ } } }
+  }
+  function go(view) { S.view = view; S.fresh = true; render(); const m = $root.querySelector('.main'); if (m) m.scrollTop = 0; }
+
+  /* ---------- login ---------- */
+  function loginHtml() {
+    const roles = Object.keys(D.ROLES).map(k => `<button class="role${S.ui.selRole === k ? ' on' : ''}" data-act="pickRole" data-role="${k}"><b>${D.ROLES[k].label}</b><span>${esc(D.ROLES[k].person)}</span></button>`).join('');
+    return `<div class="login"><div class="card">
+      <div class="brand">${logo()}<b>Hungary Creek</b></div>
+      <h1>Sign in</h1><p class="lead">Choose how you use the school dashboard.</p>
+      <div class="roles">${roles}</div>
+      <button class="btn primary lg block" data-act="signin">Sign in with Microsoft</button>
+      <p class="or"><a data-act="signin">or continue with a demo account</a></p>
+      </div><p class="foot">${esc(D.SCHOOL.name)} · ${esc(D.SCHOOL.address)}<br>${esc(D.SCHOOL.motto)}</p></div>`;
+  }
+
+  /* ---------- shared view pieces ---------- */
+  const section = (title, sub, body) => `<section class="blk"><div class="sec-h"><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ''}</div>${body}</section>`;
+  const col = inner => `<div class="col">${inner}</div>`;
+  const pageHead = (t, sub) => `<div class="page-h"><h1>${t}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div>`;
+  const rowHtml = (o) => `<div class="row${o.cls ? ' ' + o.cls : ''}">${o.ico}<div><div class="r-top"><span class="r-title">${o.title}</span>${o.right ? `<span class="r-time">${o.right}</span>` : ''}</div>${o.sub ? `<div class="r-sub">${o.sub}</div>` : ''}${o.body ? `<div class="r-body">${o.body}</div>` : ''}${o.act ? `<div class="r-act">${o.act}</div>` : ''}</div>${o.extra || ''}</div>`;
+  const clsIco = c => `<span class="ico" style="color:var(--text2)">${icon(c.icon)}</span>`;
+  const dayLine = now => { const d = D.schoolDay(now); return `${fmtLong(now)} · ${d ? `Day ${d} — periods ${d === 1 ? '1–4' : '5–8'} meet today` : 'No school today'}`; };
+  const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+
+  function annList(list, empty) {
+    if (!list.length) return `<div class="empty">${empty}</div>`;
+    return list.map(a => rowHtml({ ico: avatar(a.author), title: esc(a.title), right: esc(stampLong(a.at)), sub: `${tag(a.tag)} <span style="margin-left:6px">${esc(a.author)}</span>`, body: esc(a.body) })).join('');
+  }
+  const annFor = who => anns().filter(a => (who === 'student' ? ['everyone', 'students'] : ['everyone', 'students', 'parents']).includes(a.aud));
+
+  function missingRows(canFinish) {
+    const m = missing(), sub = submitted();
+    if (!m.length && !sub.length) return '<div class="empty">Nothing is missing.</div>';
+    const rows = m.map(a => { const c = D.cls(a.cls); return rowHtml({ ico: clsIco(c), title: esc(a.title), right: `Due ${nw(fmtDate(a.due))}`, sub: clsLabel(c), act: canFinish ? `<button class="btn sec sm" data-act="finish" data-id="${a.id}">I finished this</button>` : `<span class="pill red">Missing</span>` }); });
+    sub.forEach(a => { const c = D.cls(a.cls); rows.push(rowHtml({ ico: clsIco(c), title: esc(a.title), right: `Due ${nw(fmtDate(a.due))}`, sub: clsLabel(c), act: `<span class="pill blue">Waiting for ${esc(c.teacher)}</span>` })); });
+    return rows.join('');
+  }
+
+  /* ---------- student: today ---------- */
+  function scheduleRows(now) {
+    const day = D.schoolDay(now);
+    if (!day) return '<div class="empty">There are no classes today.</div>';
+    const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+    const inHours = nowMin >= D.SCHOOL_START && nowMin < D.SCHOOL_END;
+    return D.BELL.map(b => {
+      let title, sub = '', ico;
+      if (b.slot) { const p = periodOf(b.slot, day), c = D.CLASSES.find(x => x.slot === p); title = `Period ${p} · ${esc(c.name)}`; sub = `${esc(c.teacher)} · ${esc(c.room)}`; ico = clsIco(c); if (b.note) sub += `<br>${esc(b.note)}`; }
+      else if (b.key === 'adv') { title = 'Advisory'; sub = `${esc(D.ADVISORY.teacher)} · ${esc(D.ADVISORY.room)}`; ico = clsIco(D.ADVISORY); }
+      else { title = esc(b.label); sub = 'Doors open for students'; ico = `<span class="ico">${icon('clock')}</span>`; }
+      const cur = inHours && nowMin >= b.s && nowMin < b.e, past = inHours && nowMin >= b.e;
+      const line = cur ? `<div class="nowline" style="top:${(((nowMin - b.s) / (b.e - b.s)) * 100).toFixed(1)}%"></div>` : '';
+      return rowHtml({ ico, title, right: nw(range(b.s, b.e)), sub, cls: cur ? 'now' : past ? 'past' : '', extra: line });
+    }).join('');
+  }
+  function vStudentToday() {
+    const now = new Date(), m = missing().length;
+    return col(`${pageHead(`${greet()}, Joey`, esc(dayLine(now)))}
+      ${section('Today’s schedule', esc(D.SCHOOL.hours), scheduleRows(now))}
+      ${section('Missing work', m ? `${m} missing` : '', missingRows(true))}
+      ${section('Due soon', 'Next 7 days', dueSoon().length ? dueSoon().map(a => { const c = D.cls(a.cls); return rowHtml({ ico: clsIco(c), title: esc(a.title), right: nw(fmtDate(a.due)), sub: clsLabel(c) }); }).join('') : '<div class="empty">Nothing is due in the next 7 days.</div>')}
+      ${section('Announcements', 'Newest first', annList(annFor('student'), 'No announcements.'))}`);
+  }
+
+  /* ---------- student: classes ---------- */
+  const gradeBar = pct => { const l = letter(pct); return `<div class="gline ${l}"><span class="gl">${l}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="gp">${pct}%</span></div>`; };
+  function vClasses() {
+    const next = id => assignments().filter(a => a.cls === id && a.status === 'todo').sort((a, b) => a.due.localeCompare(b.due))[0];
+    const cards = D.CLASSES.map(c => { const n = next(c.id);
+      return `<article class="card ccard"><div class="ccard-h"><span class="ico">${icon(c.icon)}</span><div><h3>${esc(c.name)}</h3><span class="clsname">${dot(c.color)}${esc(c.teacher)}</span></div></div>
+        <div class="meta">${esc(c.room)} · Period ${c.slot}</div>${gradeBar(c.pct)}
+        <div class="foot">${n ? `Next due: ${esc(n.title)} · ${nw(fmtDate(n.due))}` : 'Nothing due right now.'}</div></article>`; });
+    const a = D.ADVISORY;
+    cards.push(`<article class="card ccard"><div class="ccard-h"><span class="ico">${icon(a.icon)}</span><div><h3>Advisory</h3><span class="clsname">${dot(a.color)}${esc(a.teacher)}</span></div></div>
+      <div class="meta">${esc(a.room)} · Meets every school day, ${esc(range(515, 545))}</div>
+      <div class="gline"><span class="pill">Not graded</span></div>
+      <div class="foot">Your advisor is ${esc(a.teacher)}. Advisory is the place to check in, plan your week and ask for help.</div></article>`);
+    return col(`${pageHead('Classes', `${D.CLASSES.length} classes and advisory`)}<div class="blk"><div class="cards">${cards.join('')}</div></div>`);
+  }
+
+  /* ---------- grades (student + parent) ---------- */
+  function vGrades() {
+    const parent = P.role === 'parent', miss = missing().length, all = assignments();
+    const rows = D.CLASSES.map(c => {
+      const l = letter(c.pct), open = S.ui.gradeOpen[c.id], list = all.filter(a => a.cls === c.id).sort((a, b) => b.due.localeCompare(a.due));
+      const items = list.map(a => `<div class="a-row"><span class="t">${esc(a.title)}</span><span class="sec2 nw">${a.status === 'graded' ? (a.score != null ? a.score + '%' : 'Graded') : a.status === 'missing' ? '<span class="pill red">Missing</span>' : a.status === 'submitted' ? '<span class="pill blue">Waiting for review</span>' : `Due ${esc(fmtDate(a.due))}`}</span></div>`).join('');
+      return `<div class="g-row${open ? ' open' : ''}"><button class="g-head ${l}" data-act="gopen" data-id="${c.id}" aria-expanded="${!!open}">
+        <span class="nm"><span class="clsname">${dot(c.color)}${esc(c.name)}</span><small>${esc(c.teacher)}</small></span>
+        <span class="gl">${l}</span><span class="bar"><i style="width:${c.pct}%"></i></span><span class="gp">${c.pct}%</span><span class="chev">${icon('chevD')}</span></button>
+        <div class="g-list">${items}</div></div>`;
+    }).join('');
+    return col(`${pageHead(parent ? 'Joey’s grades' : 'Grades', `GPA ${gpa()}${miss ? ` · <a data-act="nav" data-view="today">${miss} missing</a>` : ''}`)}
+      <div class="blk">${rows}</div>`);
+  }
+
+  /* ---------- messages ---------- */
+  function vMessages() {
+    const all = msgs(), unread = all.filter(m => m.unread).length, q = S.ui.msgQ.trim().toLowerCase();
+    let list = all.filter(m => S.ui.msgFilter === 'all' || (S.ui.msgFilter === 'unread' ? m.unread : m.flagged));
+    if (q) list = list.filter(m => (m.from + ' ' + m.subject + ' ' + m.thread.map(t => t.text).join(' ')).toLowerCase().includes(q));
+    if (!S.ui.msgSel && window.innerWidth > 900 && list.length) { S.ui.msgSel = list[0].id; setRead(list[0].id, false); }
+    const sel = all.find(m => m.id === S.ui.msgSel);
+    const rows = list.map(m => { const last = m.thread[m.thread.length - 1], c = m.cls ? D.cls(m.cls) : null;
+      return `<button class="mrow${m.unread ? ' unread' : ''}${m.id === S.ui.msgSel ? ' on' : ''}" data-act="msgOpen" data-id="${m.id}">
+        ${avatar(m.from)}<span class="nm">${esc(m.from)}${m.unread ? '<i class="udot"></i>' : ''}</span><span class="tm">${esc(stamp(last.at))}</span>
+        <span class="sj">${esc(m.subject)}</span><span class="pv">${esc(firstSentence(last.text))}</span>
+        <span class="pl">${tag(m.tag)}${c ? `<span class="pill">${dot(c.color)}&nbsp;${esc(c.name)}</span>` : ''}</span>
+        <span class="st${m.flagged ? ' on' : ''}">${icon('star')}</span></button>`; }).join('') || '<div class="empty" style="border:0;padding:24px 8px">No messages here.</div>';
+    const seg = ['all', 'unread', 'flagged'].map(f => `<button class="${S.ui.msgFilter === f ? 'on' : ''}" data-act="msgFilter" data-f="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('');
+    let read = '<div class="m-empty">Select a message to read it.</div>';
+    if (sel) {
+      const c = sel.cls ? D.cls(sel.cls) : null;
+      const thread = sel.thread.map(t => `<div class="msg${t.who === 'me' ? ' me' : ''}"><div class="meta">${t.who === 'me' ? 'You' : esc(sel.from)} · ${esc(stampLong(t.at))}</div>${t.text.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>`).join('');
+      read = `<div class="m-inner"><div class="hd"><h1>${esc(sel.subject)}</h1><button class="ibtn" data-act="msgStar" data-id="${sel.id}" aria-label="Flag">${icon('star')}</button></div>
+        <div class="who">${avatar(sel.from)}<div class="n"><b>${esc(sel.from)}</b><span>${c ? esc(c.name) : esc(sel.tag === 'Henrico' ? 'District' : 'School')}</span></div>${tag(sel.tag)}</div>
+        ${thread}
+        <div class="reply"><textarea data-keep="draft" data-id="${sel.id}" placeholder="Write a reply" aria-label="Reply">${esc(S.ui.drafts[sel.id] || '')}</textarea><div class="acts"><button class="btn primary" data-act="sendReply" data-id="${sel.id}">Send reply</button></div></div></div>`;
     }
-    w += '</div>';
+    return `<div class="msgs${S.ui.reading ? ' reading' : ''}" style="height:100%"><section class="m-list"><div class="m-head"><div class="t"><div><h1>Inbox</h1><small>${unread} unread</small></div><button class="btn primary" data-act="compose">Compose</button></div>
+      <div class="search">${icon('search')}<input type="search" data-in="msgQ" placeholder="Search messages" value="${esc(S.ui.msgQ)}" aria-label="Search messages"></div><div class="seg">${seg}</div></div>
+      <div class="m-items">${rows}</div></section>
+      <section class="m-read">${S.ui.reading ? `<button class="ibtn m-back" data-act="msgBack" aria-label="Back">${icon('chevL')}</button>` : ''}${read}</section></div>`;
   }
-  const month = S.events.filter(e => e.d.getFullYear() === y && e.d.getMonth() === mo).sort((a, b) => a.d - b.d);
-  const list = month.length ? month.map(e => { const ty = H.eventTypes[e.type];
-    return `<div class="li"><span class="dategap">${fmtD(e.d)}</span><div class="main-c t">${esc(e.title)}</div>${tag(ty[0], ty[1], 'lo')}${canEdit ? `<button class="icon-btn bare" data-act="evedit" data-id="${e.id}" aria-label="Edit ${esc(e.title)}">${ic('edit', 'sm')}</button>` : ''}</div>`; }).join('')
-    : empty('cal', 'No events this month', canEdit ? 'Add one with the button above.' : 'Nothing is scheduled.');
-  const legend = Object.values(H.eventTypes).map(([n, c]) => `<span style="--c:${c}"><i></i>${n}</span>`).join('');
-  const title = canEdit ? 'Calendar' : 'Calendar';
-  return `${ph(title, canEdit ? 'Add and edit school events. Students and families see them right away.' : 'School events, half days and testing.', canEdit ? `<button class="btn pri" data-act="evnew">${ic('plus', 'sm')}Add event</button>` : '')}
-  <div class="col"><section class="card cal"><div class="toolbar"><h2>${base.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2><div class="legend">${legend}</div>
-    <button class="icon-btn" data-act="calprev" aria-label="Previous month">${ic('left')}</button><button class="btn" data-act="caltoday">Today</button><button class="icon-btn" data-act="calnext" aria-label="Next month">${ic('right')}</button></div>
-    <div class="dow" role="row">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div role="columnheader">${d}</div>`).join('')}</div><div class="weeks" role="grid">${w}</div></section>
-  ${card('This month', list, { count: month.length })}</div>`;
-}
+  function setRead(id, doRender) { const st = P.msg[id] || (P.msg[id] = {}); if (st.unread !== false) { st.unread = false; save(); } if (doRender) render(); }
 
-/* ---------- Teacher ---------- */
-function teacherView() {
-  const sd = schoolDay(), dn = dayNo(sd), isToday = sameDay(today(), sd), counts = H.teacherSections[dn];
-  const cls = CLS.alg;
-  const rows = counts.map((n, i) => `<div class="li"><span class="cdot" style="--c:${cls.color}"><i></i></span><div class="main-c"><div class="t">${esc(cls.name)} · Period ${(dn - 1) * 4 + i + 1}</div><div class="s">${rng(H.bell.slots[i])} · ${esc(cls.room)}</div></div><span class="s nw">${n} students</span></div>`).join('');
-  const queue = S.queue.map(q => `<div class="li" style="align-items:flex-start">${av(q.who, 's40')}<div class="main-c"><div class="t">${esc(q.title)}</div><div class="s">${esc(q.who)} · <span class="late nw">${lateText(q.due)}</span> · Due ${fmtD(q.due)}</div><div style="margin-top:8px"><button class="btn sm out" data-act="accept" data-id="${q.id}" data-fk="acc-${q.id}">${ic('check', 'xs')}Accept — mark as graded</button></div></div></div>`).join('');
-  const mine = sortedAnn().filter(a => a.author === person().name);
-  return `${ph(isToday ? 'Your classes today' : 'Your classes next school day', `${esc(person().name)} · Algebra I · Day ${dn} — periods ${dn === 1 ? '1–4' : '5–8'}`, `<button class="btn pri" data-act="announce">${ic('plus', 'sm')}New announcement</button>`)}
-  <div class="grid g75">
-    <div class="col">${card(isToday ? 'Classes today' : 'Classes next school day', rows, { count: counts.length })}
-      ${card('Your announcements', mine.length ? mine.map(annItem).join('') : empty('mail', 'No announcements yet', 'Use New announcement to post one.'), { count: mine.length })}</div>
-    <div class="col">${card('Grading queue', S.queue.length ? queue : empty('check', 'All caught up', 'Late work waiting to be graded shows up here.'), { count: S.queue.length })}
-      ${card('Quick actions', `<button class="li nv-row" data-act="evnew" style="width:100%">${ic('plus')}<span class="main-c t">Add a calendar event</span>${ic('right', 'sm')}</button><button class="li nv-row" data-act="nav" data-v="calendar" style="width:100%">${ic('cal')}<span class="main-c t">Open the calendar</span>${ic('right', 'sm')}</button>`)}</div>
-  </div>`;
-}
-
-/* ---------- Counselor ---------- */
-function counselorView() {
-  const open = S.follow.filter(f => f.status !== 'Done'), done = S.follow.filter(f => f.status === 'Done');
-  const stColor = { Open: '#6B9AF0', 'In progress': '#D97706', Done: '#34B26B' };
-  const q = [...open, ...done].map(f => `<div class="li" style="align-items:flex-start">${av(f.who, 's40')}<div class="main-c"><div class="t">${esc(f.who)} <span class="s nw">· Grade ${f.grade}</span></div><div class="s">${esc(f.reason)}</div><div class="s">${f.status === 'Done' ? 'Completed' : `Follow up by ${fmtD(f.due)}`}</div></div><div style="display:grid;gap:8px;justify-items:end">${tag(f.status, stColor[f.status])}${f.status !== 'Done' ? `<button class="btn sm out" data-act="fudone" data-id="${f.id}">Mark done</button>` : ''}</div></div>`).join('');
-  const sd = schoolDay(), isToday = sameDay(today(), sd);
-  const meets = H.meetings.map(m => `<div class="li"><span class="dategap" style="width:76px">${tm(m.at)}</span><div class="main-c"><div class="t">${esc(m.who)}</div><div class="s">${esc(m.topic)}</div></div></div>`).join('');
-  const refs = H.referrals.map(r => `<div class="li"><div class="main-c"><div class="t">${esc(r.who)}</div><div class="s">${esc(r.what)} · from ${esc(r.from)}</div></div>${tag(r.status, r.status === 'Open' ? '#6B9AF0' : '#7C3AED')}</div>`).join('');
-  return `${ph('Follow-ups', `${esc(person().name)} · ${plural(open.length, 'student')} waiting on a follow-up`)}
-  <div class="grid g75"><div class="col">${card('Follow-up queue', q, { count: S.follow.length })}</div>
-    <div class="col">${card(isToday ? 'Today’s meetings' : `${sd.toLocaleDateString('en-US', { weekday: 'long' })}’s meetings`, meets, { count: H.meetings.length })}${card('Open referrals', refs, { count: H.referrals.length })}</div></div>`;
-}
-
-/* ---------- Admin and Central Office ---------- */
-const lastDays = () => { const out = []; let d = lastSchoolDay(); while (out.length < 5) { if (!isWeekend(d)) out.unshift(d); d = addDays(d, -1); } return out; };
-const wavg = () => H.schools.reduce((s, x) => s + x.att * x.students, 0) / H.schools.reduce((s, x) => s + x.students, 0);
-const fmtN = n => n.toLocaleString('en-US');
-function adminView() {
-  const students = H.schools[0].students, att = H.attendance[4], absent = H.byGrade.reduce((s, g) => s + g.absent, 0);
-  const days = lastDays(), latestIsToday = sameDay(days[4], today());
-  const school = sortedAnn().filter(a => a.source === 'School');
-  const stats = `<div class="stats"><div class="stat"><b>${fmtN(students)}</b><span>Students enrolled</span></div><div class="stat"><b>${att.toFixed(1)}%</b><span>${latestIsToday ? 'Attendance today' : 'Attendance, last school day'}</span></div><div class="stat"><b>${absent}</b><span>${latestIsToday ? 'Absent today' : 'Absent, last school day'}</span></div><div class="stat"><b>${H.missingSchool}</b><span>Missing assignments</span></div></div>`;
-  const yt = [[90, 0], [92.5, 25], [95, 50], [97.5, 75], [100, 100]];
-  const chart = `<div class="chartwrap"><div class="chart"><div class="yax">${yt.map(([v, p]) => `<span style="bottom:${p}%">${v}%</span>`).join('')}</div><div class="plot">${yt.map(([, p]) => `<div class="gl" style="bottom:${p}%"></div>`).join('')}<div class="bars">${H.attendance.map((v, i) => `<div class="bcol ${i === 4 ? 'last' : ''}" style="--h:${(v - 90) / 10 * 100}%"><div class="bv">${v.toFixed(1)}%</div><div class="bar"></div></div>`).join('')}</div></div></div>
-    <div class="xax"><span></span><div class="xlab">${days.map((d, i) => `<div>${d.toLocaleDateString('en-US', { weekday: 'short' })}<small>${NB(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</small>${i === 4 && latestIsToday ? '<em>Today</em>' : ''}</div>`).join('')}</div></div></div><div class="chartnote">Percent of students present. The scale starts at 90%.</div>`;
-  const grades = `<table class="tbl"><thead><tr><th>Grade</th><th class="n">Students</th><th class="n">Absent</th><th class="n">Present</th></tr></thead><tbody>${H.byGrade.map(g => `<tr><td>Grade ${g.grade}</td><td class="n">${g.students}</td><td class="n">${g.absent}</td><td class="n">${((g.students - g.absent) / g.students * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
-  return `${ph('School overview', `${esc(H.school.name)} · Principal ${esc(H.school.principal)}`, `<button class="btn pri" data-act="announce">${ic('plus', 'sm')}New announcement</button>`)}
-  <div class="col">${card('', stats).replace('class="cb "', 'class="cb" style="padding:0"')}
-  ${card('Attendance, last 5 school days', chart)}
-  <div class="grid g57"><div class="col">${card('Attendance by grade', grades, { hint: latestIsToday ? 'Today' : 'Last school day' })}</div>
-    <div class="col">${card('Recent announcements', school.length ? school.map(annItem).join('') : empty('mail', 'No announcements yet', 'Use New announcement to post one.'), { count: school.length })}</div></div></div>`;
-}
-function centralView() {
-  const total = H.schools.reduce((s, x) => s + x.students, 0), w = wavg(), dist = sortedAnn().filter(a => a.source === 'Henrico district');
-  const stats = `<div class="stats" style="--n:3"><div class="stat"><b>${fmtN(total)}</b><span>Students enrolled</span></div><div class="stat"><b>${H.schools.length}</b><span>Schools</span></div><div class="stat"><b>${w.toFixed(1)}%</b><span>Attendance today, weighted by enrolment</span></div></div>`;
-  const tbl = `<table class="tbl"><thead><tr><th>School</th><th>Level</th><th class="n">Students</th><th class="n">Attendance</th></tr></thead><tbody>${H.schools.map(s => `<tr><td>${esc(s.name)}</td><td>${s.type}</td><td class="n">${fmtN(s.students)}</td><td class="n">${s.att.toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
-  return `${ph('District overview', `${esc(person().name)} · ${esc(person().title || person().line)}`, `<button class="btn pri" data-act="announce">${ic('plus', 'sm')}New announcement</button>`)}
-  <div class="col">${card('', stats).replace('class="cb "', 'class="cb" style="padding:0"')}
-  <div class="grid g75"><div class="col">${card('Schools', tbl, { count: H.schools.length })}</div>
-    <div class="col">${card('District announcements', dist.length ? dist.map(annItem).join('') : empty('mail', 'No announcements yet', 'Use New announcement to post one.'), { count: dist.length })}</div></div></div>`;
-}
-
-/* ---------- Parent ---------- */
-function parentView() {
-  const grades = H.classes.map(c => { const l = letter(c.pct);
-    return `<div class="grow">${tile(c)}<div class="main-c"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.teacher)}</div></div><span class="l">${l}</span>${gbar(c.pct, l)}<span class="p">${c.pct}%</span></div>`; }).join('');
-  const forms = S.forms.map(f => { const m = S.miss.find(x => x.id === f.miss), c = CLS[m.cls];
-    return `<div class="li"><div class="main-c"><div class="t">Makeup plan — ${esc(c.name)}</div><div class="s">${esc(m.title)}</div></div>${f.signed ? `<span class="pill">Signed</span>` : `<button class="btn sm out" data-act="sign" data-id="${f.id}">Sign form</button>`}</div>`; }).join('');
-  const unsigned = S.forms.filter(f => !f.signed).length;
-  return `${ph('Joey Natale’s school life', `Grade 7 · ${esc(H.school.name)}`)}
-  <div class="grid g2"><div class="col">${card('Grades', grades, { hint: `GPA ${gpa()}` })}</div>
-    <div class="col">${missingCard(false)}${card('Makeup forms to sign', forms, { count: unsigned })}</div></div>
-  <div class="col" style="margin-top:16px">${annCard(sortedAnn(), 'Announcements', 4)}</div>`;
-}
-
-/* ---------- Shell ---------- */
-function sidebar() {
-  const nav = NAV[S.role], p = person(), unread = S.inbox.filter(m => m.unread).length;
-  return `<aside class="side" aria-label="Navigation"><div class="brand">${logo()}<span class="wm">${esc(H.school.short)}</span><button class="icon-btn bare" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
-  <nav class="side-scroll"><div class="sec-h">${esc(roleName(S.role))}</div>${nav.map(([id, label, icon]) => `<button class="nv" data-act="nav" data-v="${id}" aria-current="${S.sec === id ? 'page' : 'false'}">${ic(icon)}<span class="lbl">${label}</span>${S.role === 'Student' && id === 'messages' && unread ? `<span class="count">${unread}</span>` : ''}</button>`).join('')}</nav>
-  <button class="me" data-act="rolemenu" aria-haspopup="menu">${av(p.name, 's40')}<span class="who"><b>${esc(p.name)}</b><span>${esc(p.line)}</span></span>${ic('down', 'sm chev')}</button></aside>`;
-}
-function body() {
-  const v = S.role, s = S.sec;
-  if (s === 'calendar') return calendarView(v === 'Teacher' || v === 'Admin');
-  if (v === 'Student') return { today: todayView, classes: classesView, messages: messagesView, grades: gradesView, courses: coursesView }[s]();
-  return { Teacher: teacherView, Counselor: counselorView, Admin: adminView, 'Central Office': centralView, Parent: parentView }[v]();
-}
-function appView(fresh) {
-  return `<div class="shell ${S.drawer ? 'drawer' : ''}"><div class="dscrim" data-act="drawer"></div>${sidebar()}
-  <div class="main"><div class="mtop"><button class="icon-btn bare" data-act="drawer" aria-label="Open menu">${ic('menu')}</button>${logo()}<span class="wm">${esc(H.school.short)}</span><span class="sp"></span><button class="icon-btn bare" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>
-  <main class="page"><div class="view ${fresh ? 'fresh' : ''}">${body()}</div></main>${foot()}</div></div>`;
-}
-
-/* ---------- Login ---------- */
-function loginView() {
-  return `<div class="auth"><div class="auth-top">${logo()}<span class="wm">${esc(H.school.short)}</span></div>
-  <main class="auth-main"><div class="acard"><h1>${esc(H.school.name)}</h1><p class="sub">${esc(H.school.mascot)} · Glen Allen, VA 23060</p>
-    <div class="lab" id="iam">I am a…</div>
-    <div class="roles" role="radiogroup" aria-labelledby="iam">${ROLES.map(r => `<button class="role" role="radio" aria-checked="${S.pick === r}" data-act="pickrole" data-v="${r}">${ic(ROLE_ICON[r])}${esc(roleName(r))}</button>`).join('')}</div>
-    <button class="msbtn" data-act="signin"><span class="ms4" aria-hidden="true"><i style="background:#F25022"></i><i style="background:#7FBA00"></i><i style="background:#00A4EF"></i><i style="background:#FFB900"></i></span>Sign in with Microsoft</button>
-    <div class="alt"><button data-act="signin">or continue with a demo account</button></div></div></main>${foot()}</div>`;
-}
-
-/* ---------- Layer: dialogs, settings, menus, toasts ---------- */
-const sheet = (title, bodyHTML, footHTML, form = '') => `<div class="scrim" data-act="closedlg"></div><${form ? `form data-form="${form}" novalidate` : 'div'} class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button type="button" class="icon-btn bare" data-act="closedlg" aria-label="Close">${ic('x')}</button></div><div class="sheet-b">${bodyHTML}</div><div class="sheet-f">${footHTML}</div></${form ? 'form' : 'div'}>`;
-const AUD = { Teacher: ['My students', 'Students and families'], Admin: ['Students', 'Families', 'Teachers', 'Everyone'], 'Central Office': ['All schools', 'Families', 'Principals'] };
-function announceDlg() {
-  const opts = AUD[S.role] || AUD.Teacher;
-  return sheet('New announcement', `<div class="fld"><label for="f-title">Title</label><input class="inp" id="f-title" name="title" placeholder="e.g. Unit 4 review on Thursday" autocomplete="off" required></div>
-    <div class="fld"><label for="f-aud">Audience</label><select class="inp" id="f-aud" name="aud" required><option value="" disabled selected>Choose an audience</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></div>
-    <div class="fld" style="margin:0"><label for="f-body">Message</label><textarea class="inp" id="f-body" name="body" placeholder="Write the full announcement" required></textarea></div>`,
-    `<button type="button" class="btn ghost" data-act="closedlg">Cancel</button><button type="submit" class="btn pri">Post</button>`, 'announce');
-}
-function eventDlg() {
-  const e = S.dlg.id ? S.events.find(x => x.id === S.dlg.id) : null;
-  return sheet(e ? 'Edit event' : 'Add event', `<div class="fld"><label for="f-title">Title</label><input class="inp" id="f-title" name="title" placeholder="e.g. Unit 4 review day" value="${esc(e ? e.title : '')}" autocomplete="off" required></div>
-    <div class="fld"><label for="f-date">Date</label><input class="inp" id="f-date" name="date" type="date" placeholder="YYYY-MM-DD" value="${e ? iso(e.d) : ''}" required></div>
-    <div class="fld" style="margin:0"><label for="f-type">Type</label><select class="inp" id="f-type" name="type" required><option value="" disabled ${e ? '' : 'selected'}>Choose a type</option>${Object.entries(H.eventTypes).map(([k, [n]]) => `<option value="${k}" ${e && e.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`,
-    `${e ? `<button type="button" class="btn ghost danger" data-act="evdel" style="margin-right:auto">${ic('trash', 'sm')}Delete</button>` : ''}<button type="button" class="btn ghost" data-act="closedlg">Cancel</button><button type="submit" class="btn pri">${e ? 'Save' : 'Add event'}</button>`, 'event');
-}
-function composeDlg() {
-  return sheet('New message', `<div class="fld"><label for="f-to">To</label><select class="inp" id="f-to" name="to" required><option value="" disabled selected>Choose a teacher</option>${H.classes.map(c => `<option value="${c.k}">${esc(c.teacher)} — ${esc(c.name)}</option>`).join('')}<option value="adv">${esc(H.advisory.teacher)} — Advisory</option></select></div>
-    <div class="fld"><label for="f-sub">Subject</label><input class="inp" id="f-sub" name="subject" placeholder="What is this about?" autocomplete="off" required></div>
-    <div class="fld" style="margin:0"><label for="f-msg">Message</label><textarea class="inp" id="f-msg" name="body" placeholder="Write your message" required></textarea></div>`,
-    `<button type="button" class="btn ghost" data-act="closedlg">Cancel</button><button type="submit" class="btn pri">${ic('send', 'sm')}Send</button>`, 'compose');
-}
-const tog = (k, on, label) => `<button class="tog ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="tog" data-v="${k}"></button>`;
-const themeCard = (v, label) => `<button class="theme-card" role="radio" aria-checked="${S.theme === v}" data-act="theme" data-v="${v}"><span class="tc-prev">${v === 'system' ? '<span class="tc-d"><span class="tc-side"><i class="d"></i><i class="w70"></i></span><span class="tc-main"><i class="w55"></i><i class="pl"></i></span></span><span class="tc-l"><span class="tc-side"><i class="d"></i><i class="w70"></i></span><span class="tc-main"><i class="w55"></i><i class="pl"></i></span></span>' : `<span class="${v === 'dark' ? 'tc-d' : 'tc-l'}"><span class="tc-side"><i class="d"></i><i class="w70"></i><i class="w55"></i><i class="w40"></i></span><span class="tc-main"><i class="w55"></i><i class="w85"></i><i class="w70"></i><i class="pl"></i></span></span>`}</span><span class="tc-lab">${label}${S.theme === v ? `<span class="tc-ck">${ic('check')}</span>` : ''}</span></button>`;
-function settingsDlg() {
-  const sec = S.settings.sec, p = person();
-  const nav = [['account', 'Account', 'user'], ['appearance', 'Appearance', 'contrast'], ['notifications', 'Notifications', 'bell']];
-  let pane = '';
-  if (sec === 'account') pane = `<div class="sgroup"><div class="ident">${av(p.name, 's44')}<div class="k"><b>${esc(p.name)}</b><span>${esc(roleName(S.role))} · ${esc(H.school.name)}</span></div></div></div>
-    <div class="sgroup"><div class="sgt">Details</div><div class="srow"><div class="k"><b>Name</b></div><span class="v">${esc(p.name)}</span></div><div class="srow"><div class="k"><b>Role</b></div><span class="v">${esc(p.title || p.line)}</span></div><div class="srow"><div class="k"><b>School</b></div><span class="v">${esc(H.school.name)}</span></div></div>
-    <div class="sgroup"><div class="srow"><div class="k"><b>Sign out</b><span>Return to the sign-in screen.</span></div><button class="btn sm out" data-act="signout">Sign out</button></div></div>
-    <p class="snote">This is a demo. Grades, messages, students and counts are sample data.</p>`;
-  if (sec === 'appearance') pane = `<div class="sgroup"><div class="sgt">Theme</div><div class="tcards" role="radiogroup" aria-label="Theme">${themeCard('dark', 'Dark')}${themeCard('light', 'Light')}${themeCard('system', 'System')}</div></div>`;
-  if (sec === 'notifications') pane = `<div class="sgroup">${NOTIF[S.role].map(([k, l, d]) => `<div class="srow"><div class="k"><b>${l}</b><span>${d}</span></div>${tog(k, S.notif[S.role + k] !== false, l)}</div>`).join('')}</div>`;
-  const title = nav.find(n => n[0] === sec)[1];
-  return `<div class="scrim" data-act="closedlg"></div><div class="settings" role="dialog" aria-modal="true" aria-label="Settings"><nav class="srail" aria-label="Settings sections"><div class="sr-title">Settings</div>${nav.map(([id, n, i]) => `<button class="nv" data-act="setsec" data-v="${id}" aria-current="${sec === id}">${ic(i)}<span class="lbl">${n}</span></button>`).join('')}</nav>
-    <div class="spane"><div class="pinner"><h2>${title}</h2>${pane}</div></div><button class="icon-btn sclose" data-act="closedlg" aria-label="Close settings">${ic('x')}</button></div>`;
-}
-let lastFocus = null;
-function renderLayer() {
-  const el = $('#layer');
-  el.innerHTML = S.settings ? settingsDlg() : S.dlg ? ({ announce: announceDlg, event: eventDlg, compose: composeDlg }[S.dlg.kind])() : '';
-}
-function openDlg(d) { lastFocus = document.activeElement; closeMenu(); S.dlg = d; renderLayer(); const f = $('#layer input, #layer textarea, #layer select'); (f || $('#layer .icon-btn'))?.focus({ preventScroll: true }); }
-function openSettings() { lastFocus = document.activeElement; closeMenu(); S.settings = { sec: 'account' }; S.drawer = false; render(false); renderLayer(); $('#layer .srail .nv')?.focus({ preventScroll: true }); }
-function closeDlg() { if (!S.dlg && !S.settings) return; S.dlg = null; S.settings = null; renderLayer(); if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); }
-function closeMenu() { document.querySelectorAll('.menu').forEach(m => m.remove()); }
-function roleMenu(anchor) {
-  closeMenu();
-  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
-  m.innerHTML = `<div class="mh">Switch role</div>${ROLES.map(r => `<button class="mi" role="menuitemradio" aria-checked="${S.role === r}" data-act="role" data-v="${r}"><span class="mic">${ic(ROLE_ICON[r], 'sm')}</span><span class="ml">${esc(roleName(r))}</span>${S.role === r ? `<span class="mck">${ic('check', 'sm')}</span>` : ''}</button>`).join('')}<div class="msep"></div><button class="mi" role="menuitem" data-act="settings"><span class="mic">${ic('gear', 'sm')}</span><span class="ml">Settings</span></button><button class="mi" role="menuitem" data-act="signout"><span class="mic">${ic('out', 'sm')}</span><span class="ml">Sign out</span></button>`;
-  document.body.appendChild(m);
-  const r = anchor.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left + 8, innerWidth - m.offsetWidth - 8)) + 'px';
-  m.style.bottom = (innerHeight - r.top + 6) + 'px';
-  m.querySelector('[aria-checked="true"]')?.focus();
-}
-function toast(msg) {
-  const w = $('#toasts'), t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `${ic('check', 'sm')}<span>${esc(msg)}</span>`; w.appendChild(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 220); }, 2600);
-}
-
-/* ---------- Render ---------- */
-function render(fresh) {
-  document.documentElement.dataset.theme = S.theme;
-  const app = $('#app'), key = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
-  const sy = scrollY, rows = $('.mrows'), rs = rows ? rows.scrollTop : 0, ms = $('.mscroll'), mss = ms ? ms.scrollTop : 0;
-  app.innerHTML = S.screen === 'login' ? loginView() : appView(fresh);
-  if (!fresh) { scrollTo(0, sy); const r2 = $('.mrows'); if (r2) r2.scrollTop = rs; const m2 = $('.mscroll'); if (m2) m2.scrollTop = mss; }
-  if (key) $(`[data-fk="${key}"]`)?.focus({ preventScroll: true });
-}
-function go(sec) { S.sec = sec; S.drawer = false; S.reading = false; render(true); scrollTo(0, 0); }
-function enter(role) { S.role = role; S.sec = NAV[role][0][0]; S.screen = 'app'; S.drawer = false; closeMenu(); render(true); scrollTo(0, 0); }
-
-/* ---------- Actions ---------- */
-function finish(id) {
-  const m = S.miss.find(x => x.id === id); if (!m || m.status !== 'missing') return;
-  m.status = 'sent'; const c = CLS[m.cls];
-  if (m.cls === 'alg') S.queue.unshift({ id: uid('q'), who: H.people.Student.name, title: m.title, off: m.off, cls: 'alg', due: m.due, miss: m.id });
-  render(false); toast(`Sent to ${c.teacher} for review`);
-}
-function accept(id) {
-  const q = S.queue.find(x => x.id === id); if (!q) return;
-  S.queue = S.queue.filter(x => x.id !== id);
-  if (q.miss) { const m = S.miss.find(x => x.id === q.miss); if (m) m.status = 'accepted'; }
-  render(false); toast('Marked as graded');
-}
-const actions = {
-  nav: t => { closeMenu(); go(t.dataset.v); },
-  drawer: () => { S.drawer = !S.drawer; render(false); },
-  rolemenu: t => { if ($('.menu')) closeMenu(); else roleMenu(t); },
-  role: t => { enter(t.dataset.v); },
-  settings: () => openSettings(),
-  signout: () => { closeDlg(); closeMenu(); S.screen = 'login'; S.pick = S.role; S.drawer = false; render(true); scrollTo(0, 0); },
-  pickrole: t => { S.pick = t.dataset.v; render(false); },
-  signin: () => enter(S.pick),
-  annall: () => { S.annAll = !S.annAll; render(false); },
-  finish: t => finish(t.dataset.id),
-  accept: t => accept(t.dataset.id),
-  sign: t => { const f = S.forms.find(x => x.id === t.dataset.id); if (f) { f.signed = true; render(false); toast('Form signed'); } },
-  fudone: t => { const f = S.follow.find(x => x.id === t.dataset.id); if (f) { f.status = 'Done'; render(false); toast('Follow-up marked done'); } },
-  folder: t => { S.folder = t.dataset.v; S.msg = null; S.reading = false; render(false); },
-  openmsg: t => { S.msg = t.dataset.id; S.reading = true; const m = S.inbox.find(x => x.id === S.msg); if (m) m.unread = false; render(false); },
-  mback: () => { S.reading = false; render(false); },
-  compose: () => openDlg({ kind: 'compose' }),
-  reply: t => { const m = S.inbox.find(x => x.id === t.dataset.id), v = ($('#reply').value || '').trim(); if (!v) { $('#reply').focus(); toast('Write a reply first'); return; }
-    m.replies.push({ text: v, at: Date.now() }); S.sent.push({ id: uid('s'), to: m.from, cls: m.cls, subject: 'Re: ' + m.subject, at: Date.now(), preview: clipWords(v, 80), body: [v] }); S.draft[m.id] = ''; render(false); toast('Reply sent'); },
-  pick: t => { const id = t.dataset.id;
-    if (t.dataset.kind === 'r') S.req[t.dataset.subj] = id;
-    else if (S.els.includes(id)) S.els = S.els.filter(x => x !== id);
-    else if (S.els.length < 3) S.els.push(id); else { toast('Choose up to three electives'); return; }
-    render(false); },
-  sendreq: () => { S.reqSent = true; render(true); toast('Request sent to the counseling office'); },
-  reqedit: () => { S.reqSent = false; render(true); },
-  calprev: () => { S.calOff--; render(false); }, calnext: () => { S.calOff++; render(false); }, caltoday: () => { S.calOff = 0; render(false); },
-  announce: () => openDlg({ kind: 'announce' }),
-  evnew: () => openDlg({ kind: 'event' }), evedit: t => openDlg({ kind: 'event', id: t.dataset.id }),
-  evdel: () => { S.events = S.events.filter(e => e.id !== S.dlg.id); closeDlg(); render(false); toast('Event deleted'); },
-  closedlg: () => closeDlg(),
-  setsec: t => { S.settings.sec = t.dataset.v; renderLayer(); $('#layer .srail .nv[aria-current="true"]')?.focus({ preventScroll: true }); },
-  theme: t => { S.theme = t.dataset.v; lsSet('hc_theme', S.theme); document.documentElement.dataset.theme = S.theme; renderLayer(); $('#layer [aria-checked="true"]')?.focus({ preventScroll: true }); },
-  tog: t => { const k = S.role + t.dataset.v; S.notif[k] = S.notif[k] === false; renderLayer(); $(`#layer [data-v="${t.dataset.v}"]`)?.focus({ preventScroll: true }); }
-};
-const forms = {
-  announce: f => { const src = S.role === 'Teacher' ? 'Teacher' : S.role === 'Admin' ? 'School' : 'Henrico district';
-    S.ann.unshift({ id: uid('a'), source: src, author: src === 'Teacher' ? person().name : src === 'School' ? 'Front office' : 'Henrico County Public Schools', title: f.title.value.trim(), body: f.body.value.trim(), at: Date.now() });
-    closeDlg(); render(false); toast('Announcement posted'); },
-  event: f => { const [y, m, d] = f.date.value.split('-').map(Number), obj = { title: f.title.value.trim(), d: new Date(y, m - 1, d), type: f.type.value };
-    if (S.dlg.id) Object.assign(S.events.find(e => e.id === S.dlg.id), obj); else S.events.push({ id: uid('e'), ...obj });
-    const wasNew = !S.dlg.id; S.calOff = (obj.d.getFullYear() - today().getFullYear()) * 12 + obj.d.getMonth() - today().getMonth();
-    closeDlg(); render(false); toast(wasNew ? 'Event added' : 'Event saved'); },
-  compose: f => { const k = f.to.value, c = k === 'adv' ? null : CLS[k], to = c ? c.teacher : H.advisory.teacher, v = f.body.value.trim();
-    S.sent.push({ id: uid('s'), to, cls: c ? c.k : null, subject: f.subject.value.trim(), at: Date.now(), preview: clipWords(v, 80), body: [v] });
-    S.folder = 'sent'; S.msg = S.sent[S.sent.length - 1].id; S.reading = false; closeDlg(); render(false); toast(`Sent to ${to}`); }
-};
-
-document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act]');
-  if (!t) { if (!e.target.closest('.menu')) closeMenu(); return; }
-  if (t.disabled) return;
-  const a = actions[t.dataset.act]; if (a) { if (t.dataset.act !== 'rolemenu' && !t.closest('.menu')) closeMenu(); a(t, e); }
-});
-document.addEventListener('submit', e => {
-  const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
-  const bad = [...f.elements].find(x => x.required && !String(x.value).trim());
-  if (bad) { bad.focus(); toast('Fill in every field'); return; }
-  forms[f.dataset.form](f);
-});
-document.addEventListener('input', e => { if (e.target.id === 'reply') S.draft[S.msg] = e.target.value; });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('.menu')) closeMenu(); else if (S.dlg || S.settings) closeDlg(); else if (S.drawer) { S.drawer = false; render(false); } return; }
-  if (e.key === 'Tab' && (S.dlg || S.settings)) {
-    const dlg = $('#layer .sheet, #layer .settings'); if (!dlg) return;
-    const f = [...dlg.querySelectorAll('button, input, select, textarea, [href]')].filter(x => !x.disabled && x.offsetParent !== null);
-    if (!f.length) return;
-    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  /* ---------- calendar ---------- */
+  function vCalendar() {
+    const edit = P.role === 'teacher', now = new Date();
+    if (!S.ui.cal) S.ui.cal = { y: now.getFullYear(), m: now.getMonth() };
+    const { y, m } = S.ui.cal, q = S.ui.calQ.trim().toLowerCase();
+    const evs = events().filter(e => !q || e.title.toLowerCase().includes(q));
+    const first = new Date(y, m, 1), start = D.addDays(first, -first.getDay()), last = new Date(y, m + 1, 0);
+    const weeks = Math.ceil((first.getDay() + last.getDate()) / 7), todayIso = D.iso(D.today);
+    let body = '';
+    for (let w = 0; w < weeks; w++) {
+      body += '<tr>';
+      for (let d = 0; d < 7; d++) {
+        const dt = D.addDays(start, w * 7 + d), iso = D.iso(dt), out = dt.getMonth() !== m, list = evs.filter(e => e.date === iso);
+        body += `<td class="${out ? 'out' : ''}${edit ? ' edit' : ''}" ${edit ? `data-act="newEvent" data-date="${iso}"` : ''}><span class="dn${iso === todayIso ? ' today' : ''}">${dt.getDate()}</span>
+          ${list.map(e => `<button class="chip" style="--c:${D.EVENT_TYPES[e.type].color}" data-act="openEvent" data-id="${e.id}">${esc(e.title)}${e.time ? `<small>${esc(e.time)}</small>` : ''}</button>`).join('')}
+          ${list.length ? `<div class="cdots">${list.map(e => `<i class="dot" style="background:${D.EVENT_TYPES[e.type].color}"></i>`).join('')}</div>` : ''}</td>`;
+      }
+      body += '</tr>';
+    }
+    const monthEv = evs.filter(e => { const d = D.parse(e.date); return d.getFullYear() === y && d.getMonth() === m; }).sort((a, b) => a.date.localeCompare(b.date));
+    const rows = monthEv.map(e => { const t = D.EVENT_TYPES[e.type]; return `<div class="ev-row"><span class="d">${esc(fmtDate(e.date))}</span><span class="tt"><button data-act="openEvent" data-id="${e.id}" style="font-weight:600;text-align:left">${esc(e.title)}</button><span class="tag" style="--c:${t.color}"><span class="dot"></span>${esc(t.label)}</span></span><span class="sec2 tm nw">${esc(e.time || 'All day')}</span></div>`; }).join('');
+    return `<div class="cal"><div class="toolbar"><button class="ibtn" data-act="calPrev" aria-label="Previous month">${icon('chevL')}</button><button class="ibtn" data-act="calNext" aria-label="Next month">${icon('chevR')}</button>
+      <h1>${MO[m]} ${y}</h1><button class="btn sec sm" data-act="calToday">Back to today</button><span class="sp"></span>
+      ${S.ui.calSearch ? `<div class="qsearch"><input type="search" data-in="calQ" placeholder="Search events" value="${esc(S.ui.calQ)}" aria-label="Search events"></div>` : ''}
+      ${edit ? '<button class="btn primary sm" data-act="newEvent">New event</button>' : ''}
+      <button class="ibtn" data-act="calSearch" aria-label="Search events">${icon('search')}</button><button class="ibtn" data-act="bellSettings" aria-label="Notifications">${icon('bell')}</button><button class="ibtn" data-act="settings" aria-label="Settings">${icon('gear')}</button></div>
+      <table class="mgrid"><thead><tr>${WD.map(w => `<th>${w.slice(0, 3)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+      <div class="cal-list"><div class="sec-h"><h2>Events in ${MO[m]}</h2></div>${rows || '<div class="empty">No events this month.</div>'}</div></div>`;
   }
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && $('.menu')) {
-    const it = [...document.querySelectorAll('.menu .mi')], i = it.indexOf(document.activeElement);
-    e.preventDefault(); it[(i + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length].focus();
+  function eventDialog(id, date) {
+    const e = id ? events().find(x => x.id === id) : null, edit = P.role === 'teacher';
+    if (!edit) { const t = D.EVENT_TYPES[e.type]; return `<div class="dialog"><h2>${esc(e.title)}</h2><dl class="kv"><dt>Date</dt><dd>${esc(fmtDate(e.date))}</dd><dt>Time</dt><dd>${esc(e.time || 'All day')}</dd><dt>Type</dt><dd><span class="tag" style="--c:${t.color}"><span class="dot"></span>${esc(t.label)}</span></dd></dl><div class="acts"><button class="btn sec" data-act="close">Close</button></div></div>`; }
+    return `<form class="dialog" data-form="event" data-id="${e ? e.id : ''}"><h2>${e ? 'Edit event' : 'New event'}</h2>
+      <label class="field"><span>Title</span><input type="text" name="title" required placeholder="e.g. Unit 5 review session" value="${esc(e ? e.title : '')}"></label>
+      <label class="field"><span>Date</span><input type="date" name="date" required value="${esc(e ? e.date : date || D.iso(D.today))}"></label>
+      <label class="field"><span>Type</span><select name="type">${Object.keys(D.EVENT_TYPES).map(k => `<option value="${k}"${e && e.type === k ? ' selected' : ''}>${D.EVENT_TYPES[k].label}</option>`).join('')}</select></label>
+      <label class="field"><span>Time (optional)</span><input type="text" name="time" placeholder="e.g. 6:30 pm" value="${esc(e ? e.time : '')}"></label>
+      <div class="acts">${e ? '<button type="button" class="btn sec l" data-act="delEvent" data-id="' + e.id + '">Delete</button>' : ''}<button type="button" class="btn sec" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`;
   }
-});
-matchMedia('(min-width: 860px)').addEventListener('change', q => { if (q.matches && S.drawer) { S.drawer = false; render(false); } });
 
-render(true);
+  /* ---------- course sign-up ---------- */
+  function vSignup() {
+    if (!S.ui.signup) S.ui.signup = P.signup ? { math: P.signup.math, el: P.signup.el.slice() } : { math: 'math8', el: [] };
+    const su = S.ui.signup, C = D.COURSES;
+    const seats = c => { const low = c.seats <= 4; return `<div class="seats"><span class="bar${low ? ' low' : ''}"><i style="width:${(c.seats / c.cap * 100).toFixed(0)}%"></i></span><span>${c.seats} of ${c.cap} seats left</span>${low ? '<span class="pill amber">Few seats left</span>' : ''}</div>`; };
+    const card = (c, kind, on) => `<button class="cc${kind === 'el' ? ' sq' : ''}${on ? ' on' : ''}" data-act="${kind === 'el' ? 'signupEl' : 'signupMath'}" data-id="${c.id}" role="${kind === 'el' ? 'checkbox' : 'radio'}" aria-checked="${on}"><span class="rad"></span><span class="b"><b>${esc(c.name)}</b> <span class="sec2" style="font-size:.8125rem">· ${c.credits} ${c.credits === 1 ? 'credit' : 'credits'}</span><p>${esc(c.desc)}</p>${seats(c)}</span></button>`;
+    const sent = P.signup;
+    return col(`${pageHead('Course sign-up', 'Choose your courses for next year.')}
+      ${section('Required course', 'Choose one', `<div class="cards one">${C.required.map(c => card(c, 'math', su.math === c.id)).join('')}</div>`)}
+      ${section('Electives', `Choose up to 2 · ${su.el.length} chosen`, `<div class="cards">${C.electives.map(c => card(c, 'el', su.el.includes(c.id))).join('')}</div>`)}
+      <div class="blk">${sent ? `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><span>Request sent to ${esc(D.ROLES.counselor.person)}. You will see an update in Messages.</span><button class="btn sec sm" data-act="signupEdit">Change request</button></div>` : `<button class="btn primary lg" data-act="sendRequest">Send request</button>`}</div>
+      ${section('How it works', '', `<div class="steps"><div><div class="n">1</div><b>Choose</b><p>Pick one required course and up to two electives.</p></div><div><div class="n">2</div><b>Send</b><p>Your request goes to your counselor for review.</p></div><div><div class="n">3</div><b>Confirm</b><p>You will hear back about your schedule before the new year.</p></div></div>`)}`);
+  }
+
+  /* ---------- parent ---------- */
+  function vParentToday() {
+    const now = new Date(), forms = D.FORMS.filter(f => { const a = D.ASSIGNMENTS.find(x => x.id === f.item); return (P.status[a.id] || a.status) !== 'graded'; });
+    const frow = forms.map(f => { const c = D.cls(f.cls), signed = P.forms[f.id];
+      return rowHtml({ ico: `<span class="ico">${icon('form')}</span>`, title: esc(f.title), right: signed ? 'Signed' : 'Needs signature', sub: clsLabel(c), act: signed ? `<span class="pill green">Signed ${esc(fmtDate(signed))}</span>` : `<button class="btn sec sm" data-act="signForm" data-id="${f.id}">Sign form</button>` }); }).join('');
+    return col(`${pageHead('Joey’s school life', esc(dayLine(now)))}
+      ${section('Missing work', missing().length ? `${missing().length} missing` : '', missingRows(false))}
+      ${section('Makeup forms', 'To sign', frow || '<div class="empty">No forms to sign.</div>')}
+      ${section('Announcements', 'Newest first', annList(annFor('parent'), 'No announcements.'))}`);
+  }
+
+  /* ---------- teacher ---------- */
+  function vTeacherToday() {
+    const now = new Date(), day = D.schoolDay(now), nowMin = now.getHours() * 60 + now.getMinutes();
+    let rows = '<div class="empty">There are no classes today.</div>';
+    if (day) rows = D.TEACHER_DAY[day].map(t => { const b = D.BELL.find(x => x.slot === t.slot), p = periodOf(t.slot, day), cur = nowMin >= b.s && nowMin < b.e;
+      return rowHtml({ ico: `<span class="ico">${icon(t.n ? 'calc' : 'clock')}</span>`, title: `Period ${p} · ${esc(t.name)}`, right: nw(range(b.s, b.e)), sub: `${esc(t.room)}${t.n ? ` · ${pluralize(t.n, 'student')}` : ''}`, cls: cur ? 'now' : '' }); }).join('');
+    const lim = D.iso(D.addDays(D.today, 14)), t0 = D.iso(D.today), up = events().filter(e => e.date >= t0 && e.date <= lim).sort((a, b) => a.date.localeCompare(b.date));
+    return col(`${pageHead(`${greet()}, Mr. Abielmona`, esc(dayLine(now)))}
+      ${section('Your classes today', esc(D.SCHOOL.hours), rows)}
+      ${section('Coming up', 'Next 14 days', up.length ? up.map(e => { const t = D.EVENT_TYPES[e.type]; return rowHtml({ ico: `<span class="ico">${icon('cal')}</span>`, title: esc(e.title), right: nw(fmtDate(e.date)), sub: `<span class="tag" style="--c:${t.color}"><span class="dot"></span>${esc(t.label)}</span>${e.time ? ' <span style="margin-left:6px">' + esc(e.time) + '</span>' : ''}` }); }).join('') : '<div class="empty">Nothing scheduled.</div>')}`);
+  }
+  function vGrading() {
+    const q = queue();
+    const rows = q.map(i => rowHtml({ ico: avatar(i.student), title: esc(i.title), right: `<span class="pill amber">${pluralize(daysLate(i.due), 'day')} late</span>`, sub: `${esc(i.student)} · ${esc(D.cls(i.cls).name)} · Due ${nw(fmtDate(i.due))}`, act: `<button class="btn primary sm" data-act="accept" data-id="${i.id}">Accept — mark as graded</button>` })).join('');
+    return col(`${pageHead('Grading queue', q.length ? `${pluralize(q.length, 'late submission')} waiting for you` : 'Everything is graded.')}<div class="blk">${rows || '<div class="empty">The queue is empty.</div>'}</div>`);
+  }
+  function vTeacherAnnounce() {
+    const mine = anns().filter(a => a.author === 'Abir Abielmona');
+    return col(`${pageHead('Announcements', 'Post a note for your students and their families.')}
+      <section class="blk"><div class="card">
+        <label class="field"><span>Title</span><input type="text" id="annT" placeholder="e.g. Unit 4 test moved to Friday"></label>
+        <label class="field"><span>Audience</span><select id="annA"><option value="students">All Algebra I students and families</option></select></label>
+        <label class="field"><span>Message</span><textarea id="annM" placeholder="Write a short note for your students and their families"></textarea></label>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" data-act="teacherPost">Post announcement</button></div></div></section>
+      ${section('Your announcements', 'Newest first', annList(mine, 'You have not posted yet.'))}`);
+  }
+
+  /* ---------- counselor ---------- */
+  function vCounselorToday() {
+    const now = new Date(), C = D.COUNSELOR;
+    return col(`${pageHead(`${greet()}, Ms. Carter`, esc(fmtLong(now)))}
+      ${section('Today’s meetings', pluralize(C.meetings.length, 'meeting'), C.meetings.map(m => rowHtml({ ico: avatar(m.student), title: esc(m.student), right: nw(m.time), sub: esc(m.topic) })).join(''))}
+      ${section('Open referrals', pluralize(C.referrals.length, 'referral'), C.referrals.map(r => rowHtml({ ico: avatar(r.student), title: esc(r.student), right: nw(fmtDate(r.date)), sub: `${esc(r.reason)} · from ${esc(r.from)}` })).join(''))}`);
+  }
+  function vFollowups() {
+    const rows = D.COUNSELOR.followups.map(f => { const s = P.fu[f.id] || f.status, cls = s === 'Done' ? 'green' : s === 'Scheduled' ? 'blue' : 'amber';
+      return `<tr><td><b>${esc(f.student)}</b></td><td>${f.grade}</td><td>${esc(f.reason)}</td><td class="nw">${esc(fmtDate(f.date))}</td><td><button class="pill ${cls}" data-act="fuCycle" data-id="${f.id}" aria-label="Change status">${s}</button></td></tr>`; }).join('');
+    return col(`${pageHead('Follow-ups', 'Select a status to move it along.')}<div class="blk tbl-wrap"><table class="tbl stack"><thead><tr><th>Student</th><th>Grade</th><th>Reason</th><th>Date</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+
+  /* ---------- admin + central ---------- */
+  const att = D.ATTENDANCE, attNow = att[att.length - 1];
+  function chartHtml() {
+    const lo = 90, hi = 100, y = v => ((hi - v) / (hi - lo)) * 100;
+    const grid = [90, 92, 94, 96, 98, 100].map(v => `<div class="gl-line" style="top:${y(v)}%"><span>${v}%</span></div>`).join('');
+    const xs = att.map((v, i) => (i + 0.5) / att.length * 100);
+    const pts = att.map((v, i) => `${xs[i]},${y(v)}`).join(' ');
+    return `<div class="chart" role="img" aria-label="Daily attendance, last 10 school days">${grid}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>${att.map((v, i) => `<i class="pt" style="left:${xs[i]}%;top:${y(v)}%" title="${v}%"></i>`).join('')}</div>
+      <div class="chart-x">${D.attDates.map(d => { const x = D.parse(d); return `<span>${x.getMonth() + 1}/${x.getDate()}</span>`; }).join('')}</div>
+      <p class="chart-cap">Daily attendance, last 10 school days. Scale runs from 90% to 100%.</p>`;
+  }
+  function vAdminToday() {
+    const enrol = D.HC_ENROLMENT || D.SCHOOLS[0].enrol, absent = Math.round(enrol * (1 - attNow / 100));
+    const lastDay = D.parse(D.attDates[D.attDates.length - 1]);
+    const stats = `<div class="stats"><div class="stat"><div class="v">${enrol}</div><div class="k">Students enrolled</div></div><div class="stat"><div class="v">${attNow.toFixed(1)}%</div><div class="k">Attendance, ${MOS[lastDay.getMonth()]} ${lastDay.getDate()}</div></div><div class="stat"><div class="v">${absent}</div><div class="k">Students absent</div></div>`;
+    return col(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">${pageHead(`${greet()}, Dr. Terrier`, esc(`${D.SCHOOL.name} · ${D.SCHOOL.mascot}`))}<button class="btn primary" data-act="newAnn">New announcement</button></div>
+      ${stats}</div>
+      ${section('Attendance', 'Last 10 school days', chartHtml())}
+      ${section('Recent announcements', 'Newest first', annList(anns().slice(0, 3), 'No announcements.'))}`);
+  }
+  function vAnnounceAdmin() {
+    const central = P.role === 'central', list = central ? anns().filter(a => a.tag === 'Henrico') : anns();
+    return col(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">${pageHead('Announcements', central ? 'District announcements' : 'Everything posted to the school')}<button class="btn primary" data-act="newAnn">New announcement</button></div>
+      <div class="blk">${annList(list, 'No announcements.')}</div>`);
+  }
+  function vCentral() {
+    const S_ = D.SCHOOLS, tot = S_.reduce((s, x) => s + x.enrol, 0), w = S_.reduce((s, x) => s + x.enrol * x.att, 0) / tot;
+    const rows = S_.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.level)}</td><td class="num">${s.enrol.toLocaleString('en-US')}</td><td class="num">${s.att.toFixed(1)}%</td></tr>`).join('');
+    return col(`${pageHead(`${greet()}, Dr. Reyes`, 'District overview')}
+      <div class="stats"><div class="stat"><div class="v">${S_.length}</div><div class="k">Schools</div></div><div class="stat"><div class="v">${tot.toLocaleString('en-US')}</div><div class="k">Students enrolled</div></div><div class="stat"><div class="v">${w.toFixed(1)}%</div><div class="k">Attendance, weighted by enrolment</div></div></div>
+      ${section('Schools', 'Enrolment and attendance', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>School</th><th>Level</th><th class="num">Enrolment</th><th class="num">Attendance</th></tr></thead><tbody>${rows}</tbody></table></div>`)}`);
+  }
+
+  const VIEWS = {
+    student: { today: vStudentToday, classes: vClasses, messages: vMessages, grades: vGrades, signup: vSignup, calendar: vCalendar },
+    parent: { today: vParentToday, grades: vGrades, calendar: vCalendar },
+    teacher: { today: vTeacherToday, grading: vGrading, announce: vTeacherAnnounce, calendar: vCalendar },
+    counselor: { today: vCounselorToday, followups: vFollowups },
+    admin: { today: vAdminToday, announce: vAnnounceAdmin },
+    central: { today: vCentral, announce: vAnnounceAdmin }
+  };
+
+  /* ---------- modal + settings ---------- */
+  const openModal = html => { $modal.innerHTML = html; $modal.hidden = false; const f = $modal.querySelector('input,textarea,select,button'); if (f && !f.closest('.settings')) f.focus(); };
+  const closeModal = () => { $modal.hidden = true; $modal.innerHTML = ''; S.draft = null; };
+
+  function settingsHtml() {
+    const d = S.draft, tabs = ['General', 'Appearance', 'Notifications', 'Privacy', 'Account'], r = role();
+    const seg = (key, opts) => `<div class="seg">${opts.map(o => `<button type="button" class="${d[key] === o[0] ? 'on' : ''}" data-act="draft" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+    const sw = (grp, key, title, sub) => `<div class="s-row"><div><b>${title}</b><small>${sub}</small></div><button type="button" class="switch" role="switch" aria-checked="${d[grp][key]}" data-act="drawSwitch" data-g="${grp}" data-k="${key}" aria-label="${title}"></button></div>`;
+    let body = '';
+    if (S.tab === 'General') body = `<h3>General</h3><dl class="kv"><dt>School</dt><dd>${esc(D.SCHOOL.name)}</dd><dt>Address</dt><dd>${esc(D.SCHOOL.address)}</dd><dt>School hours</dt><dd>${esc(D.SCHOOL.hours)}</dd><dt>Half-day dismissal</dt><dd>${esc(D.SCHOOL.halfDay)}</dd><dt>Principal</dt><dd>${esc(D.SCHOOL.principal)}</dd><dt>Motto</dt><dd>${esc(D.SCHOOL.motto)}</dd></dl><p class="note">The names, grades and messages in this app are sample data.</p>`;
+    if (S.tab === 'Appearance') body = `<h3>Appearance</h3><div class="s-row"><div><b>Theme</b><small>Dark is the default.</small></div>${seg('theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']])}</div><div class="s-row"><div><b>Density</b><small>Space between rows.</small></div>${seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])}</div><div class="s-row"><div><b>Font size</b><small>Text size across the app.</small></div>${seg('font', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']])}</div>`;
+    if (S.tab === 'Notifications') body = `<h3>Notifications</h3>${sw('notif', 'messages', 'New messages', 'When a teacher or the district writes to you.')}${sw('notif', 'missing', 'Missing work', 'A reminder when something is past due.')}${sw('notif', 'announcements', 'Announcements', 'School and district announcements.')}${sw('notif', 'digest', 'Daily summary', 'One short email each morning.')}`;
+    if (S.tab === 'Privacy') body = `<h3>Privacy</h3>${sw('priv', 'receipts', 'Read receipts', 'Let senders see when you opened a message.')}${sw('priv', 'usage', 'Usage reports', 'Include this account in anonymous usage counts.')}`;
+    if (S.tab === 'Account') {
+      const extra = { student: [['Grade', '7'], ['Advisory', `${D.ADVISORY.teacher}, ${D.ADVISORY.room}`]], parent: [['Student', 'Joey Natale, grade 7']], teacher: [['Class', 'Algebra I, Rm 2808']], counselor: [['Office', 'Student services']], admin: [['School', D.SCHOOL.name]], central: [['Office', 'District Central Office']] }[P.role];
+      body = `<h3>Account</h3><div style="display:flex;align-items:center;gap:14px;margin-bottom:24px">${avatar(r.person)}<div><b>${esc(r.person)}</b><div class="sec2" style="font-size:.8125rem">${esc(r.sub)}</div></div></div>
+        <dl class="kv"><dt>Name</dt><dd>${esc(r.person)}</dd><dt>Role</dt><dd>${esc(r.label)}</dd>${extra.map(e => `<dt>${esc(e[0])}</dt><dd>${esc(e[1])}</dd>`).join('')}</dl>
+        <div style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap"><button type="button" class="btn sec" data-act="switchRole">Switch role</button><button type="button" class="btn sec" data-act="signout">Sign out</button></div>`;
+    }
+    return `<div class="settings" role="dialog" aria-label="Settings"><div class="set-nav"><h2>Settings</h2>${tabs.map(t => `<button class="navrow${S.tab === t ? ' on' : ''}" data-act="tab" data-t="${t}"><span class="lbl">${t}</span></button>`).join('')}</div>
+      <div class="set-main"><div class="set-body">${body}</div><div class="set-foot"><button class="btn sec" data-act="close">Cancel</button><button class="btn primary" data-act="saveSettings">Save changes</button></div></div></div>`;
+  }
+  const openSettings = tab => { S.draft = { theme: P.theme, density: P.density, font: P.font, notif: Object.assign({}, P.notif), priv: Object.assign({}, P.priv) }; S.tab = tab || 'General'; openModal(settingsHtml()); };
+  function applyPrefs() {
+    const t = P.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : P.theme;
+    const h = document.documentElement; h.setAttribute('data-theme', t); h.setAttribute('data-density', P.density);
+    h.style.setProperty('--fs', { small: .94, medium: 1, large: 1.1 }[P.font]);
+  }
+
+  function bellDialog() {
+    const rows = D.BELL.map(b => `<tr><td>${esc(b.slot ? b.label : b.label)}${b.note ? `<br><span class="sec2" style="font-size:.75rem">${esc(b.note)}</span>` : ''}</td><td>${esc(range(b.s, b.e))}</td></tr>`).join('');
+    openModal(`<div class="dialog wide"><h2>Bell schedule</h2><table class="bell-t"><tbody>${rows}</tbody></table><p class="sec2" style="margin-top:14px;font-size:.8125rem">Day 1 = periods 1–4. Day 2 = periods 5–8. Half-day dismissal is at ${esc(D.SCHOOL.halfDay)}.</p><div class="acts"><button class="btn sec" data-act="close">Close</button></div></div>`);
+  }
+  function schoolDialog() {
+    const s = D.SCHOOL;
+    openModal(`<div class="dialog wide"><h2>${esc(s.name)}</h2><dl class="kv"><dt>Address</dt><dd>${esc(s.address)}</dd><dt>Mascot</dt><dd>${esc(s.mascot)}</dd><dt>Hours</dt><dd>${esc(s.hours)}</dd><dt>Half-day dismissal</dt><dd>${esc(s.halfDay)}</dd><dt>Principal</dt><dd>${esc(s.principal)}</dd></dl><p class="sec2" style="margin-top:14px">${esc(s.motto)}</p><div class="acts"><button class="btn sec" data-act="close">Close</button></div></div>`);
+  }
+  function annDialog() {
+    const central = P.role === 'central';
+    openModal(`<form class="dialog" data-form="ann"><h2>New announcement</h2>
+      <label class="field"><span>Title</span><input type="text" name="title" required placeholder="e.g. Early dismissal on Friday"></label>
+      <label class="field"><span>Audience</span><select name="aud"><option value="everyone">Everyone</option><option value="students">Students</option><option value="parents">Parents</option><option value="teachers">Teachers</option></select></label>
+      <label class="field"><span>Message</span><textarea name="body" required placeholder="Write the announcement"></textarea></label>
+      <div class="acts"><button type="button" class="btn sec" data-act="close">Cancel</button><button class="btn primary" type="submit">Post</button></div></form>`);
+    void central;
+  }
+  function composeDialog() {
+    const people = D.CLASSES.map(c => c.teacher).concat([D.ADVISORY.teacher]);
+    openModal(`<form class="dialog" data-form="compose"><h2>New message</h2>
+      <label class="field"><span>To</span><select name="to">${people.map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
+      <label class="field"><span>Subject</span><input type="text" name="subject" required placeholder="What is this about?"></label>
+      <label class="field"><span>Message</span><textarea name="body" required placeholder="Write your message"></textarea></label>
+      <div class="acts"><button type="button" class="btn sec" data-act="close">Cancel</button><button class="btn primary" type="submit">Send</button></div></form>`);
+  }
+
+  /* ---------- actions ---------- */
+  const A = {
+    pickRole: t => { S.ui.selRole = t.dataset.role; render(); },
+    signin: () => { P.role = S.ui.selRole; S.view = 'today'; S.fresh = true; save(); render(); },
+    nav: t => { $root.querySelector('.app')?.classList.remove('open'); if (t.dataset.view === S.view && !S.ui.reading) return; S.ui.reading = false; go(t.dataset.view); },
+    menu: () => $root.querySelector('.app').classList.toggle('open'),
+    close: () => closeModal(),
+    settings: () => openSettings('General'),
+    bellSettings: () => openSettings('Notifications'),
+    bell: () => bellDialog(), schoolinfo: () => schoolDialog(),
+    tab: t => { S.tab = t.dataset.t; $modal.innerHTML = settingsHtml(); },
+    draft: t => { S.draft[t.dataset.k] = t.dataset.v; $modal.innerHTML = settingsHtml(); },
+    drawSwitch: t => { S.draft[t.dataset.g][t.dataset.k] = !S.draft[t.dataset.g][t.dataset.k]; $modal.innerHTML = settingsHtml(); },
+    saveSettings: () => { Object.assign(P, { theme: S.draft.theme, density: S.draft.density, font: S.draft.font, notif: S.draft.notif, priv: S.draft.priv }); save(); applyPrefs(); closeModal(); render(); },
+    switchRole: () => { closeModal(); P.role = null; save(); render(); },
+    signout: () => { closeModal(); P.role = null; save(); render(); },
+    finish: t => { P.status[t.dataset.id] = 'submitted'; save(); render(); },
+    accept: t => { const id = t.dataset.id; if (D.ASSIGNMENTS.find(a => a.id === id)) P.status[id] = 'graded'; else P.accepted[id] = true; save(); render(); },
+    gopen: t => { S.ui.gradeOpen[t.dataset.id] = !S.ui.gradeOpen[t.dataset.id]; render(); },
+    msgOpen: t => { S.ui.msgSel = t.dataset.id; S.ui.reading = true; setRead(t.dataset.id, false); render(); },
+    msgBack: () => { S.ui.reading = false; render(); },
+    msgFilter: t => { S.ui.msgFilter = t.dataset.f; S.ui.msgSel = null; render(); },
+    msgStar: t => { const m = msgs().find(x => x.id === t.dataset.id); (P.msg[m.id] || (P.msg[m.id] = {})).flagged = !m.flagged; save(); render(); },
+    compose: () => composeDialog(),
+    sendReply: t => { const id = t.dataset.id, txt = (S.ui.drafts[id] || '').trim(); if (!txt) return; const st = P.msg[id] || (P.msg[id] = {}); (st.extra = st.extra || []).push({ at: new Date().toISOString(), text: txt }); S.ui.drafts[id] = ''; save(); render(); },
+    calPrev: () => { const c = S.ui.cal; const d = new Date(c.y, c.m - 1, 1); S.ui.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); },
+    calNext: () => { const c = S.ui.cal; const d = new Date(c.y, c.m + 1, 1); S.ui.cal = { y: d.getFullYear(), m: d.getMonth() }; render(); },
+    calToday: () => { S.ui.cal = null; render(); },
+    calSearch: () => { S.ui.calSearch = !S.ui.calSearch; if (!S.ui.calSearch) S.ui.calQ = ''; render(); const i = $root.querySelector('[data-in="calQ"]'); if (i) i.focus(); },
+    newEvent: t => { if (P.role === 'teacher') openModal(eventDialog(null, t.dataset.date)); },
+    openEvent: t => openModal(eventDialog(t.dataset.id)),
+    delEvent: t => { P.events = events().filter(e => e.id !== t.dataset.id); save(); closeModal(); render(); },
+    teacherPost: () => { const t = document.getElementById('annT').value.trim(), m = document.getElementById('annM').value.trim(); if (!t || !m) { (t ? document.getElementById('annM') : document.getElementById('annT')).focus(); return; } P.ann.push({ id: 'p' + Date.now(), tag: 'Teacher', author: 'Abir Abielmona', title: t, body: m, aud: 'students', at: new Date().toISOString() }); save(); render(); },
+    newAnn: () => annDialog(),
+    signForm: t => { P.forms[t.dataset.id] = D.iso(new Date()); save(); render(); },
+    fuCycle: t => { const f = D.COUNSELOR.followups.find(x => x.id === t.dataset.id), order = ['Open', 'Scheduled', 'Done']; const cur = P.fu[f.id] || f.status; P.fu[f.id] = order[(order.indexOf(cur) + 1) % 3]; save(); render(); },
+    signupMath: t => { S.ui.signup.math = t.dataset.id; render(); },
+    signupEl: t => { const el = S.ui.signup.el, id = t.dataset.id; if (el.includes(id)) el.splice(el.indexOf(id), 1); else if (el.length < 2) el.push(id); render(); },
+    sendRequest: () => { P.signup = { math: S.ui.signup.math, el: S.ui.signup.el.slice() }; save(); render(); },
+    signupEdit: () => { P.signup = null; save(); render(); }
+  };
+
+  document.addEventListener('click', e => {
+    if (e.target === $modal) { closeModal(); return; }
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const fn = A[t.dataset.act];
+    if (fn) { if (t.tagName === 'A') e.preventDefault(); fn(t); }
+  });
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.in) { if (t.dataset.in === 'msgQ') S.ui.msgQ = t.value; if (t.dataset.in === 'calQ') S.ui.calQ = t.value; render(); }
+    else if (t.dataset.keep === 'draft') S.ui.drafts[t.dataset.id] = t.value;
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('form[data-form]'); if (!f) return;
+    e.preventDefault();
+    const v = n => f.elements[n].value.trim();
+    if (f.dataset.form === 'event') {
+      const list = events().map(x => Object.assign({}, x)), id = f.dataset.id, o = { title: v('title'), date: v('date'), type: v('type'), time: v('time') };
+      if (!o.title || !o.date) return;
+      if (id) Object.assign(list.find(x => x.id === id), o); else list.push(Object.assign({ id: 'u' + Date.now() }, o));
+      P.events = list; S.ui.cal = { y: D.parse(o.date).getFullYear(), m: D.parse(o.date).getMonth() };
+    }
+    if (f.dataset.form === 'ann') P.ann.push({ id: 'p' + Date.now(), tag: P.role === 'central' ? 'Henrico' : 'School', author: P.role === 'central' ? 'Central Office' : D.ROLES.admin.person, title: v('title'), body: v('body'), aud: v('aud'), at: new Date().toISOString() });
+    if (f.dataset.form === 'compose') {
+      const id = 'u' + Date.now(), c = D.CLASSES.find(x => x.teacher === v('to'));
+      P.added.push({ id, from: v('to'), tag: 'Teacher', cls: c ? c.id : 'adv', subject: v('subject'), unread: false, flagged: false, thread: [{ who: 'me', at: new Date().toISOString(), text: v('body') }] });
+      S.ui.msgSel = id; S.ui.msgFilter = 'all'; S.ui.msgQ = '';
+    }
+    save(); closeModal(); render();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$modal.hidden) closeModal(); });
+  setInterval(() => { if (P.role && S.view === 'today' && $modal.hidden && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
+
+  applyPrefs();
+  render();
 })();
