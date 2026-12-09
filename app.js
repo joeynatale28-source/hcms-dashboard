@@ -30,6 +30,7 @@
     brush: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.7 7L3 20.5l1.5-5.3A8 8 0 1 1 21 12z"/>',
     heart: '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     form: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'
   };
   const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -65,7 +66,9 @@
   const stamp = d => { const n = dayDiff(d); if (n <= 0) return clock(d); if (n === 1) return 'Yesterday'; if (n < 7) return WDS[d.getDay()]; return `${MOS[d.getMonth()]} ${d.getDate()}`; };
   const stampLong = d => { const n = dayDiff(d); if (n <= 0) return `Today, ${clock(d)}`; if (n === 1) return `Yesterday, ${clock(d)}`; return `${WDS[d.getDay()]}, ${MOS[d.getMonth()]} ${d.getDate()}`; };
   const initials = n => { let w = n.replace(/^(Dr|Ms|Mr|Mrs)\.\s+/, '').split(/\s+/).filter(x => !/^[A-Z]\.$/.test(x)); if (w.length < 2) w = n.split(/\s+/); return w.map(x => x[0]).slice(0, 2).join('').toUpperCase(); };
-  const avatar = (n, sm) => `<span class="avatar${sm ? ' sm' : ''}">${esc(initials(n))}</span>`;
+  const HUES = ['#6B9AF0', '#4DBDB3', '#E0A526', '#C98BD9', '#7FB77E', '#E58AA8'];
+  const hue = n => HUES[[...n].reduce((s, ch) => s + ch.charCodeAt(0), 0) % HUES.length];
+  const avatar = (n, sm) => `<span class="avatar${sm ? ' sm' : ''}" style="--c:${hue(n)}">${esc(initials(n))}</span>`;
   const dot = c => `<span class="dot" style="background:${c}"></span>`;
   const clsLabel = c => `<span class="clsname">${dot(c.color)}${esc(c.name)}</span>`;
   const TAGC = { Teacher: 'var(--tag-teacher)', Henrico: 'var(--tag-henrico)', School: 'var(--tag-school)' };
@@ -189,7 +192,7 @@
   const col = inner => `<div class="col">${inner}</div>`;
   const pageHead = (t, sub) => `<div class="page-h"><h1>${t}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div>`;
   const rowHtml = (o) => `<div class="row${o.cls ? ' ' + o.cls : ''}">${o.ico}<div><div class="r-top"><span class="r-title">${o.title}</span>${o.right ? `<span class="r-time">${o.right}</span>` : ''}</div>${o.sub ? `<div class="r-sub">${o.sub}</div>` : ''}${o.body ? `<div class="r-body">${o.body}</div>` : ''}${o.act ? `<div class="r-act">${o.act}</div>` : ''}</div>${o.extra || ''}</div>`;
-  const clsIco = c => `<span class="ico" style="color:var(--text2)">${icon(c.icon)}</span>`;
+  const clsIco = c => `<span class="ico" style="--c:${c.color}">${icon(c.icon)}</span>`;
   const dayLine = now => { const d = D.schoolDay(now); return `${fmtLong(now)} · ${d ? `Day ${d} — periods ${d === 1 ? '1–4' : '5–8'} meet today` : 'No school today'}`; };
   const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
@@ -237,11 +240,11 @@
   function vClasses() {
     const next = id => assignments().filter(a => a.cls === id && a.status === 'todo').sort((a, b) => a.due.localeCompare(b.due))[0];
     const cards = D.CLASSES.map(c => { const n = next(c.id);
-      return `<article class="card ccard"><div class="ccard-h"><span class="ico">${icon(c.icon)}</span><div><h3>${esc(c.name)}</h3><span class="clsname">${dot(c.color)}${esc(c.teacher)}</span></div></div>
+      return `<article class="card ccard"><div class="ccard-h"><span class="ico" style="--c:${c.color}">${icon(c.icon)}</span><div><h3>${esc(c.name)}</h3><span class="clsname">${dot(c.color)}${esc(c.teacher)}</span></div></div>
         <div class="meta">${esc(c.room)} · Period ${c.slot}</div>${gradeBar(c.pct)}
         <div class="foot">${n ? `Next due: ${esc(n.title)} · ${nw(fmtDate(n.due))}` : 'Nothing due right now.'}</div></article>`; });
     const a = D.ADVISORY;
-    cards.push(`<article class="card ccard"><div class="ccard-h"><span class="ico">${icon(a.icon)}</span><div><h3>Advisory</h3><span class="clsname">${dot(a.color)}${esc(a.teacher)}</span></div></div>
+    cards.push(`<article class="card ccard"><div class="ccard-h"><span class="ico" style="--c:${a.color}">${icon(a.icon)}</span><div><h3>Advisory</h3><span class="clsname">${dot(a.color)}${esc(a.teacher)}</span></div></div>
       <div class="meta">${esc(a.room)} · Meets every school day, ${esc(range(515, 545))}</div>
       <div class="gline"><span class="pill">Not graded</span></div>
       <div class="foot">Your advisor is ${esc(a.teacher)}. Advisory is the place to check in, plan your week and ask for help.</div></article>`);
@@ -405,7 +408,7 @@
     const grid = [90, 92, 94, 96, 98, 100].map(v => `<div class="gl-line" style="top:${y(v)}%"><span>${v}%</span></div>`).join('');
     const xs = att.map((v, i) => (i + 0.5) / att.length * 100);
     const pts = att.map((v, i) => `${xs[i]},${y(v)}`).join(' ');
-    return `<div class="chart" role="img" aria-label="Daily attendance, last 10 school days">${grid}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>${att.map((v, i) => `<i class="pt" style="left:${xs[i]}%;top:${y(v)}%" title="${v}%"></i>`).join('')}</div>
+    return `<div class="chart" role="img" aria-label="Daily attendance, last 10 school days">${grid}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="area" points="${xs[0]},100 ${pts} ${xs[xs.length - 1]},100"/><polyline points="${pts}"/></svg>${att.map((v, i) => `<i class="pt" style="left:${xs[i]}%;top:${y(v)}%" title="${v}%"></i>`).join('')}</div>
       <div class="chart-x">${D.attDates.map(d => { const x = D.parse(d); return `<span>${x.getMonth() + 1}/${x.getDate()}</span>`; }).join('')}</div>
       <p class="chart-cap">Daily attendance, last 10 school days. Scale runs from 90% to 100%.</p>`;
   }
@@ -445,22 +448,42 @@
   const closeModal = () => { $modal.hidden = true; $modal.innerHTML = ''; S.draft = null; };
 
   function settingsHtml() {
-    const d = S.draft, tabs = ['General', 'Appearance', 'Notifications', 'Privacy', 'Account'], r = role();
-    const seg = (key, opts) => `<div class="seg">${opts.map(o => `<button type="button" class="${d[key] === o[0] ? 'on' : ''}" data-act="draft" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
-    const sw = (grp, key, title, sub) => `<div class="s-row"><div><b>${title}</b><small>${sub}</small></div><button type="button" class="switch" role="switch" aria-checked="${d[grp][key]}" data-act="drawSwitch" data-g="${grp}" data-k="${key}" aria-label="${title}"></button></div>`;
-    let body = '';
-    if (S.tab === 'General') body = `<h3>General</h3><dl class="kv"><dt>School</dt><dd>${esc(D.SCHOOL.name)}</dd><dt>Address</dt><dd>${esc(D.SCHOOL.address)}</dd><dt>School hours</dt><dd>${esc(D.SCHOOL.hours)}</dd><dt>Half-day dismissal</dt><dd>${esc(D.SCHOOL.halfDay)}</dd><dt>Principal</dt><dd>${esc(D.SCHOOL.principal)}</dd><dt>Motto</dt><dd>${esc(D.SCHOOL.motto)}</dd></dl><p class="note">The names, grades and messages in this app are sample data.</p>`;
-    if (S.tab === 'Appearance') body = `<h3>Appearance</h3><div class="s-row"><div><b>Theme</b><small>Dark is the default.</small></div>${seg('theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']])}</div><div class="s-row"><div><b>Density</b><small>Space between rows.</small></div>${seg('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])}</div><div class="s-row"><div><b>Font size</b><small>Text size across the app.</small></div>${seg('font', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']])}</div>`;
-    if (S.tab === 'Notifications') body = `<h3>Notifications</h3>${sw('notif', 'messages', 'New messages', 'When a teacher or the district writes to you.')}${sw('notif', 'missing', 'Missing work', 'A reminder when something is past due.')}${sw('notif', 'announcements', 'Announcements', 'School and district announcements.')}${sw('notif', 'digest', 'Daily summary', 'One short email each morning.')}`;
-    if (S.tab === 'Privacy') body = `<h3>Privacy</h3>${sw('priv', 'receipts', 'Read receipts', 'Let senders see when you opened a message.')}${sw('priv', 'usage', 'Usage reports', 'Include this account in anonymous usage counts.')}`;
+    const d = S.draft, r = role();
+    const tabs = [['General', 'info'], ['Appearance', 'brush'], ['Notifications', 'bell'], ['Privacy', 'lock'], ['Account', 'users']];
+    const group = (title, inner) => `<div class="set-group">${title ? `<div class="set-group-title">${title}</div>` : ''}${inner}</div>`;
+    const kv = (k, v) => `<div class="set-row"><div class="k"><b>${esc(k)}</b></div><div class="v">${esc(v)}</div></div>`;
+    const opt = (key, val, title, sub) => `<button type="button" class="set-row opt" role="radio" aria-checked="${d[key] === val}" data-act="draft" data-k="${key}" data-v="${val}"><span class="k"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="ck">${d[key] === val ? icon('check') : ''}</span></button>`;
+    const sw = (grp, key, title, sub) => `<div class="set-row"><div class="k"><b>${title}</b><span>${sub}</span></div><button type="button" class="switch" role="switch" aria-checked="${d[grp][key]}" data-act="drawSwitch" data-g="${grp}" data-k="${key}" aria-label="${title}"></button></div>`;
+    let h = '', sub = '', body = '';
+    if (S.tab === 'General') {
+      h = 'General'; sub = 'Your school and how the day is organised.';
+      body = group('School', kv('School', D.SCHOOL.name) + kv('Address', D.SCHOOL.address) + kv('Principal', D.SCHOOL.principal) + kv('Mascot', D.SCHOOL.mascot))
+        + group('Day', kv('School hours', D.SCHOOL.hours) + kv('Half-day dismissal', D.SCHOOL.halfDay) + kv('Schedule', 'Day 1 = periods 1–4, Day 2 = periods 5–8'))
+        + `<p class="note">The names, grades and messages in this app are sample data.</p>`;
+    }
+    if (S.tab === 'Appearance') {
+      h = 'Appearance'; sub = 'Choose how the dashboard looks on this device.';
+      body = group('Theme', opt('theme', 'dark', 'Dark', 'Easy on the eyes. This is the default.') + opt('theme', 'light', 'Light', 'Warm paper tones.') + opt('theme', 'system', 'System', 'Match your device.'))
+        + group('Density', opt('density', 'comfortable', 'Comfortable', 'More space between rows.') + opt('density', 'compact', 'Compact', 'Fit more on screen.'))
+        + group('Font size', opt('font', 'small', 'Small', '') + opt('font', 'medium', 'Medium', '') + opt('font', 'large', 'Large', ''));
+    }
+    if (S.tab === 'Notifications') {
+      h = 'Notifications'; sub = 'Choose what is worth interrupting you for.';
+      body = group('', sw('notif', 'messages', 'New messages', 'When a teacher or the district writes to you.') + sw('notif', 'missing', 'Missing work', 'A reminder when something is past due.') + sw('notif', 'announcements', 'Announcements', 'School and district announcements.') + sw('notif', 'digest', 'Daily summary', 'One short email each morning.'));
+    }
+    if (S.tab === 'Privacy') {
+      h = 'Privacy'; sub = 'Control what others can see about your activity.';
+      body = group('', sw('priv', 'receipts', 'Read receipts', 'Let senders see when you opened a message.') + sw('priv', 'usage', 'Usage reports', 'Include this account in anonymous usage counts.'));
+    }
     if (S.tab === 'Account') {
       const extra = { student: [['Grade', '7'], ['Advisory', `${D.ADVISORY.teacher}, ${D.ADVISORY.room}`]], parent: [['Student', 'Joey Natale, grade 7']], teacher: [['Class', 'Algebra I, Rm 2808']], counselor: [['Office', 'Student services']], admin: [['School', D.SCHOOL.name]], central: [['Office', 'District Central Office']] }[P.role];
-      body = `<h3>Account</h3><div style="display:flex;align-items:center;gap:14px;margin-bottom:24px">${avatar(r.person)}<div><b>${esc(r.person)}</b><div class="sec2" style="font-size:.8125rem">${esc(r.sub)}</div></div></div>
-        <dl class="kv"><dt>Name</dt><dd>${esc(r.person)}</dd><dt>Role</dt><dd>${esc(r.label)}</dd>${extra.map(e => `<dt>${esc(e[0])}</dt><dd>${esc(e[1])}</dd>`).join('')}</dl>
-        <div style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap"><button type="button" class="btn sec" data-act="switchRole">Switch role</button><button type="button" class="btn sec" data-act="signout">Sign out</button></div>`;
+      h = 'Account'; sub = 'The account you are signed in with.';
+      body = group('', `<div class="identity">${avatar(r.person)}<div class="k"><b>${esc(r.person)}</b><span>${esc(r.sub)}</span></div></div>`)
+        + group('Details', kv('Name', r.person) + kv('Role', r.label) + extra.map(e => kv(e[0], e[1])).join(''))
+        + group('Session', `<div class="set-row"><div class="k"><b>Switch role</b><span>Return to the sign-in screen.</span></div><button type="button" class="btn sec sm" data-act="switchRole">Switch</button></div><div class="set-row"><div class="k"><b>Sign out</b><span>You can sign back in with a demo account.</span></div><button type="button" class="btn sec sm" data-act="signout">Sign out</button></div>`);
     }
-    return `<div class="settings" role="dialog" aria-label="Settings"><div class="set-nav"><h2>Settings</h2>${tabs.map(t => `<button class="navrow${S.tab === t ? ' on' : ''}" data-act="tab" data-t="${t}"><span class="lbl">${t}</span></button>`).join('')}</div>
-      <div class="set-main"><div class="set-body">${body}</div><div class="set-foot"><button class="btn sec" data-act="close">Cancel</button><button class="btn primary" data-act="saveSettings">Save changes</button></div></div></div>`;
+    return `<div class="settings" role="dialog" aria-label="Settings"><div class="set-nav"><h2>Settings</h2>${tabs.map(t => `<button class="navrow${S.tab === t[0] ? ' on' : ''}" data-act="tab" data-t="${t[0]}">${icon(t[1])}<span class="lbl">${t[0]}</span></button>`).join('')}</div>
+      <div class="set-main"><button class="ibtn set-close" data-act="close" aria-label="Close">${icon('x')}</button><div class="set-body"><div class="pane-inner"><h3>${h}</h3><p class="pane-sub">${sub}</p>${body}</div></div><div class="set-foot"><button class="btn sec" data-act="close">Cancel</button><button class="btn primary" data-act="saveSettings">Save changes</button></div></div></div>`;
   }
   const openSettings = tab => { S.draft = { theme: P.theme, density: P.density, font: P.font, notif: Object.assign({}, P.notif), priv: Object.assign({}, P.priv) }; S.tab = tab || 'General'; openModal(settingsHtml()); };
   function applyPrefs() {
